@@ -2,7 +2,7 @@
 
 A simple web app for reporting, tracking and managing software and hardware bugs. Team members can report issues with attachments, assign them to people, update their status, discuss them in comments and export everything to CSV.
 
-![All Bugs page](all-bugs.png)
+![All Bugs page](bugtracker_page.png)
 
 ## Table of Contents
 
@@ -146,16 +146,3 @@ python app.py
 
 Developed by <your name / team>.
 
-## Demo
-
-All Bugs
-
-![All Bugs page](screenshots/all-bugs.png)
-
-Dashboard
-
-![Dashboard](screenshots/dashboard.png)
-
-Report a Bug
-
-![Report a Bug](screenshots/report-bug.png)
