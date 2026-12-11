@@ -1,0 +1,26 @@
+[project]
+name = "bugtracker"
+version = "2.0.0"
+requires-python = ">=3.12"
+license = "GPL-3.0-or-later"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["bugtracker"]
+branch = true
+
+[tool.ruff]
+line-length = 96
+target-version = "py312"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"bugtracker/web/views.py" = ["S101"]

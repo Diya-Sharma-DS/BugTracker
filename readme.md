@@ -1,29 +1,117 @@
-# Bug Tracker Web-application
+# Bug Tracker
 
-## Description
-A web-based bug tracking system built with Flask for incidents related to bugs.
+A modular-monolith issue tracker: Flask, PostgreSQL with pgvector, a REST API, role-based
+access control, and ML-assisted triage that people can review and override.
 
-## Features
-- Bug reporting with categorisation
-- Status tracking (Open, In Progress, Closed)
-- Search and filtering
-- Team collaboration through comments
-- Persistent storage
-- Analytics dashboard
+## Run it (Docker)
 
-## Installation
+You need Docker Desktop (Windows/macOS) or Docker Engine with Compose.
 
-install python
-pip install flask
+1. Copy `.env.example` to `.env`.
+2. Fill `SECRET_KEY`, `JWT_SECRET` and `POSTGRES_PASSWORD`. For each, use the output of
+   `python -c "import secrets; print(secrets.token_hex(32))"`.
+3. Start it. The first build downloads the 90 MB embedding model.
 
-## Usage
-1. Navigate to http://localhost:5000
-2. Click "Report Bug" to submit a new bug
-3. View all bugs and filter by category, severity or status
-4. Assign bugs to team members
-5. Add comments for collaboration
+```bash
+docker compose up --build -d --wait
+docker compose exec web flask --app bugtracker seed-demo
+```
 
-## Technologies
-- Python 3
-- Flask
-- HTML/CSS
+`seed-demo` asks for a password (10+ characters) and creates `admin`, `dev` and
+`reporter`, plus five sample issues. Open <http://localhost:8000>.
+
+To create just a real admin instead:
+
+```bash
+docker compose exec web flask --app bugtracker create-user yourname you@example.com
+```
+
+**Monitoring:** set `GRAFANA_PASSWORD` in `.env`, run
+`docker compose --profile monitoring up -d`, then open <http://localhost:3000>
+(user `admin`). Prometheus is on port 9090.
+
+## Try the triage
+
+1. Sign in as `reporter`, report a bug and leave category and severity blank.
+2. Sign in as `dev`, open it, and accept or override the suggestion.
+3. Report "Firefox login page shows nothing" and look at *Possible duplicates*.
+
+## Run the tests
+
+Tests need PostgreSQL with pgvector. They **erase** the database they point at, and refuse
+any database whose name does not end in `_test`.
+
+```bash
+docker run -d --name bt-test -p 5433:5432 -e POSTGRES_USER=bugtracker \
+  -e POSTGRES_PASSWORD=bugtracker -e POSTGRES_DB=bugtracker_test pgvector/pgvector:pg16
+
+python -m venv .venv
+source .venv/bin/activate            # PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+
+# PowerShell: $env:TEST_DATABASE_URL = "postgresql+psycopg://..."
+export TEST_DATABASE_URL=postgresql+psycopg://bugtracker:bugtracker@localhost:5433/bugtracker_test
+python scripts/download_model.py     # optional; without it one MiniLM test is skipped
+pytest --cov
+ruff check . && ruff format --check .
+```
+
+Use Python 3.12 outside Docker; newer versions have not been tested.
+
+## Layout
+
+```
+bugtracker/
+  api/         REST routes and serialisers (HTTP only)
+  web/         server-rendered pages (HTTP only)
+  services/    business logic and the triage policy
+  security/    tokens, authentication, permission rules
+  ml/          embeddings, classifier, duplicate ranking, baselines, seed data
+  models.py    SQLAlchemy models      schemas.py   input validation
+  errors.py    exception handling     observability.py  logs, metrics, health
+migrations/    Alembic                evaluation/  reproducible ML benchmarks
+tests/         unit and integration   deploy/      AWS (Terraform)
+```
+
+Dependencies point inwards: `api`/`web` → `services` → `models`/`ml`.
+
+## Roles
+
+| Action | reporter | developer | admin |
+|---|:-:|:-:|:-:|
+| Read, report, comment | ✓ | ✓ | ✓ |
+| Edit title/description | own, while open | ✓ | ✓ |
+| Attach files | own issues | ✓ | ✓ |
+| Status, assignment, severity, category | | ✓ | ✓ |
+| Review predictions and duplicates, export CSV | | ✓ | ✓ |
+| Delete issues, manage users | | | ✓ |
+
+Every signed-in user can read every issue, including security reports.
+
+## How triage behaves
+
+- A value chosen by a person is never overwritten.
+- The model **never assigns `critical`**. A possible critical is queued for a person.
+- Category is applied automatically only at 50% confidence or more.
+- Severity is a suggestion only (`AUTO_APPLY_SEVERITY=false`).
+- Duplicates are suggestions only. Nothing is closed without a confirmation.
+- If a model fails, the bug report is still saved.
+
+Retrain from the seed set plus human-reviewed issues:
+`docker compose exec web flask --app bugtracker train`.
+Measured performance and its limits are in [docs/EVALUATION.md](docs/EVALUATION.md).
+
+## More
+
+- [REST API](docs/API.md)
+- [Deploying to AWS](docs/DEPLOYMENT.md)
+
+## Security notes and limits
+
+- Passwords are hashed with scrypt. API tokens are short-lived JWTs, revoked on logout.
+- Web forms use CSRF tokens. The API accepts only `Authorization: Bearer`.
+- Login is rate limited per client address, in memory, so run one application process.
+- Not included: password reset, email verification, multi-factor login, and malware
+  scanning of attachments.
+
+Licensed under GPL-3.0 (see `LICENSE`).

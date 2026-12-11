@@ -1,0 +1,28 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro badge(value) %}{% if value %}<span class="badge badge-{{ value }}">{{ value }}</span>{% else %}<span class="muted">not set</span>{% endif %}{% endmacro %}
+
+{% macro options(values, selected, labels={}) %}
+{% for value in values %}<option value="{{ value }}" {% if value == selected %}selected{% endif %}>{{ labels.get(value, value|capitalize if value.islower() else value) }}</option>{% endfor %}
+{% endmacro %}
+
+{% macro issue_table(items) %}
+<div class="table-scroll">
+<table>
+    <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Severity</th><th>Status</th><th>Assigned To</th><th>Reported</th></tr></thead>
+    <tbody>
+    {% for bug in items %}
+        <tr data-href="{{ url_for('web.bug_detail', bug_id=bug.id) }}">
+            <td>#{{ bug.id }}</td>
+            <td><a href="{{ url_for('web.bug_detail', bug_id=bug.id) }}">{{ bug.title }}</a></td>
+            <td>{{ bug.category or '—' }}</td>
+            <td>{{ badge(bug.severity) }}</td>
+            <td>{{ badge(bug.status) }}</td>
+            <td>{{ bug.assignee.username if bug.assignee else 'Unassigned' }}</td>
+            <td>{{ bug.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endmacro %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "macros.html" import issue_table %}
+{% block content %}
+{% set colors = {'UI': '#2793db', 'Backend': '#ec7347', 'Performance': '#f39c12', 'Security': '#bc93cd', 'Database': '#57c5af', 'API': '#32506e', 'Other': '#809fa1'} %}
+<div class="row">
+    <h2>Bug Dashboard</h2>
+    {% if can.is_staff(current_user) %}<a class="button" href="{{ url_for('web.export_csv') }}">Export to CSV</a>{% endif %}
+</div>
+<div class="stats">
+    {% for label, number in [('Total Bugs', stats.total), ('Open Bugs', stats.by_status.open), ('In Progress', stats.by_status.progress), ('Closed', stats.by_status.closed), ('Awaiting triage review', stats.needs_review)] %}
+    <div class="stat-card"><div class="stat-number">{{ number }}</div><div class="stat-label">{{ label }}</div></div>
+    {% endfor %}
+</div>
+<div class="chart-container">
+    <h3>Category Distribution</h3>
+    <div class="legend">
+        {% for category, color in colors.items() %}
+        <div class="legend-item"><div class="legend-color" style="background: {{ color }};"></div><span>{{ category }}: {{ stats.by_category[category] }} bugs</span></div>
+        {% endfor %}
+    </div>
+</div>
+<div class="card">
+    <h3>Recent Bugs</h3>
+    {% if recent_bugs %}{{ issue_table(recent_bugs) }}{% else %}<p class="muted">No bugs reported yet.</p>{% endif %}
+</div>
+{% endblock %}

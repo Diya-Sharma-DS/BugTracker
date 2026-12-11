@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "macros.html" import csrf %}
+{% block content %}
+<div class="card">
+    <h2>Create an account</h2>
+    <p class="muted">New accounts can report and comment. An admin can grant more access.</p>
+    <form method="post">{{ csrf() }}
+        <div class="form-group"><label for="username">Username</label><input type="text" id="username" name="username" pattern="[A-Za-z0-9_.\-]{3,30}" autocomplete="username" required></div>
+        <div class="form-group"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email" required></div>
+        <div class="form-group"><label for="password">Password (10 characters or more)</label><input type="password" id="password" name="password" minlength="10" autocomplete="new-password" required></div>
+        <button>Create account</button>
+        <a href="{{ url_for('web.login') }}">Log in instead</a>
+    </form>
+</div>
+{% endblock %}

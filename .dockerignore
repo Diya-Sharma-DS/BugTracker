@@ -1,0 +1,8 @@
+*
+!bugtracker
+!migrations
+!requirements.txt
+!gunicorn.conf.py
+!docker-entrypoint.sh
+!scripts/download_model.py
+**/__pycache__

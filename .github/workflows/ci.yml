@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.7
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: bugtracker
+          POSTGRES_PASSWORD: bugtracker
+          POSTGRES_DB: bugtracker_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bugtracker" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python scripts/download_model.py
+      - run: pytest --cov --cov-report=term-missing
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image and check that the whole stack becomes ready
+        run: |
+          printf 'SECRET_KEY=%s\nJWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' \
+            "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+          docker compose up --build --wait --wait-timeout 240 || { docker compose logs; exit 1; }
+          curl --fail http://127.0.0.1:8000/health/ready | tee /dev/stderr | grep -q '"model_version"'

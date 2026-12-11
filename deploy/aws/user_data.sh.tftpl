@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euxo pipefail
+dnf install -y docker
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins /opt/bugtracker
+cd /usr/local/lib/docker/cli-plugins
+release=https://github.com/docker/compose/releases/download/v2.39.4
+curl -fsSLO "$release/docker-compose-linux-x86_64"
+curl -fsSL "$release/docker-compose-linux-x86_64.sha256" | sha256sum -c -
+install -m 755 docker-compose-linux-x86_64 docker-compose
+rm docker-compose-linux-x86_64
+cd /opt/bugtracker
+echo '${compose}' | base64 -d > compose.prod.yml
+echo '${caddy}' | base64 -d > Caddyfile
+echo '${deploy}' | base64 -d > deploy.sh
+echo '${environment}' | base64 -d > instance.env
+chmod 755 deploy.sh

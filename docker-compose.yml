@@ -1,0 +1,56 @@
+# Local use: copy .env.example to .env, then `docker compose up --build`
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: bugtracker
+      POSTGRES_DB: bugtracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bugtracker"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build: .
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:?set it in .env}
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      DATABASE_URL: postgresql+psycopg://bugtracker:${POSTGRES_PASSWORD}@db:5432/bugtracker
+      SESSION_COOKIE_SECURE: "false" # plain HTTP on localhost only
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - models:/app/models
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [prometheus]
+
+volumes:
+  pgdata:
+  models:

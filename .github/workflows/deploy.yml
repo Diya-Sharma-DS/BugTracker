@@ -1,0 +1,61 @@
+# Runs only after you set the repository variables described in docs/DEPLOYMENT.md.
+name: Deploy to AWS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-production
+
+jobs:
+  checks:
+    if: vars.AWS_ROLE_ARN != ''
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Build and push (skipped if this commit is already in ECR)
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          if ! aws ecr describe-images --repository-name "$REPOSITORY" \
+              --image-ids "imageTag=$GITHUB_SHA" >/dev/null 2>&1; then
+            docker build -t "$REGISTRY/$REPOSITORY:$GITHUB_SHA" .
+            docker push "$REGISTRY/$REPOSITORY:$GITHUB_SHA"
+          fi
+      - name: Roll out through Systems Manager
+        run: |
+          id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters "commands=['/opt/bugtracker/deploy.sh $GITHUB_SHA']" \
+            --query Command.CommandId --output text)
+          status() {
+            aws ssm get-command-invocation --command-id "$id" \
+              --instance-id "$INSTANCE_ID" --query "$1" --output text
+          }
+          state=Pending
+          for _ in $(seq 60); do
+            sleep 10
+            state=$(status Status || echo Pending)
+            case "$state" in Pending | InProgress | Delayed) ;; *) break ;; esac
+          done
+          status '[Status, StandardOutputContent, StandardErrorContent]'
+          test "$state" = Success

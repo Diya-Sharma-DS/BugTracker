@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "macros.html" import options, issue_table %}
+{% block content %}
+<h2>All Bugs</h2>
+<div class="filter-section">
+    <form method="get">
+        <div class="filter-row">
+            <div class="form-group"><label for="search">Search</label><input type="text" id="search" name="search" maxlength="200" value="{{ filters.get('search', '') }}"></div>
+            <div class="form-group"><label for="category">Category</label><select id="category" name="category"><option value="">All</option>{{ options(CATEGORIES, filters.get('category')) }}</select></div>
+            <div class="form-group"><label for="severity">Severity</label><select id="severity" name="severity"><option value="">All</option>{{ options(SEVERITIES, filters.get('severity')) }}</select></div>
+            <div class="form-group"><label for="status">Status</label><select id="status" name="status"><option value="">All</option>{{ options(STATUSES, filters.get('status'), STATUS_LABELS) }}</select></div>
+            <div class="form-group"><label for="assigned">Assigned To</label>
+                <select id="assigned" name="assigned"><option value="">Anyone</option>
+                    <option value="none" {% if filters.get('assigned') == 'none' %}selected{% endif %}>Unassigned</option>
+                    {% for user in users %}<option value="{{ user.id }}" {% if filters.get('assigned') == user.id|string %}selected{% endif %}>{{ user.username }}</option>{% endfor %}
+                </select></div>
+            <div class="form-group"><label for="sort">Sort by</label>
+                <select id="sort" name="sort">
+                    {% for value, label in [('-created_at', 'Newest'), ('created_at', 'Oldest'), ('-severity', 'Most severe'), ('-updated_at', 'Recently updated'), ('title', 'Title'), ('status', 'Status')] %}
+                    <option value="{{ value }}" {% if filters.get('sort') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select></div>
+        </div>
+        <button>Apply Filters</button> <a href="{{ url_for('web.all_bugs') }}">Clear filters</a>
+    </form>
+</div>
+<div class="card">
+    {% if page.items %}
+    <p class="muted">{{ page.total }} matching, page {{ page.page }} of {{ page.pages }}</p>
+    {{ issue_table(page.items) }}
+    <div class="row">
+        <span>{% if page.has_prev %}<a href="{{ url_for('web.all_bugs', page=page.prev_num, **link_args) }}">Previous page</a>{% endif %}</span>
+        <span>{% if page.has_next %}<a href="{{ url_for('web.all_bugs', page=page.next_num, **link_args) }}">Next page</a>{% endif %}</span>
+    </div>
+    {% else %}<p class="muted">No bugs found matching your criteria.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% from "macros.html" import csrf, badge, options %}
+{% block content %}
+{% set staff = can.is_staff(current_user) %}
+<div class="card">
+    <div class="row"><h2>Bug #{{ bug.id }}: {{ bug.title }}</h2><a href="{{ url_for('web.all_bugs') }}">Back to list</a></div>
+    <div class="bug-detail">
+        <p><strong>Status:</strong> {{ badge(bug.status) }}
+            {% if bug.duplicate_of_id %}duplicate of <a href="{{ url_for('web.bug_detail', bug_id=bug.duplicate_of_id) }}">#{{ bug.duplicate_of_id }}</a>{% endif %}</p>
+        <p><strong>Category:</strong> {{ bug.category or 'not set' }}</p>
+        <p><strong>Severity:</strong> {{ badge(bug.severity) }}</p>
+        <p><strong>Reported by:</strong> {{ bug.reporter.username }} on {{ bug.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</p>
+        <p><strong>Assigned To:</strong> {{ bug.assignee.username if bug.assignee else 'Unassigned' }}</p>
+        <h3>Description</h3>
+        <p class="description">{{ bug.description }}</p>
+        {% for file in bug.attachments %}<p><a href="{{ url_for('web.download_attachment', attachment_id=file.id) }}">{{ file.filename }}</a> ({{ file.size }} bytes)</p>{% endfor %}
+        {% if can.can_attach(current_user, bug) %}
+        <form method="post" enctype="multipart/form-data" action="{{ url_for('web.add_attachment', bug_id=bug.id) }}">{{ csrf() }}
+            <input type="file" name="attachment" aria-label="Attachment" required> <button>Add attachment</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if bug.prediction %}{% set p = bug.prediction %}
+<div class="card {% if p.needs_review %}review{% endif %}">
+    <h3>Triage suggestion</h3>
+    <p>Category <strong>{{ p.category }}</strong> ({{ (p.category_confidence * 100)|round|int }}% confidence),
+       severity {{ badge(p.severity) }} ({{ (p.severity_confidence * 100)|round|int }}% confidence)</p>
+    {% for reason in p.review_reasons if p.needs_review %}<p class="muted">{{ reason }}</p>{% endfor %}
+    {% if p.review_status != 'pending' %}<p class="muted">{{ p.review_status|capitalize }} by {{ p.reviewed_by.username }}.</p>
+    {% elif p.auto_applied %}<p class="muted">Applied automatically: {{ p.auto_applied|join(', ') }}.</p>{% endif %}
+    {% if staff %}
+    <form method="post" action="{{ url_for('web.review_triage', bug_id=bug.id) }}">{{ csrf() }}
+        <div class="filter-row">
+            <select name="category" aria-label="Override category"><option value="">Keep category</option>{{ options(CATEGORIES, None) }}</select>
+            <select name="severity" aria-label="Override severity"><option value="">Keep severity</option>{{ options(SEVERITIES, None) }}</select>
+        </div>
+        <button name="action" value="accept" class="btn-success">Accept suggestion</button>
+        <button name="action" value="override">Save my choice</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if bug.duplicate_candidates %}
+<div class="card">
+    <h3>Possible duplicates</h3>
+    <p class="muted">Suggestions only. Open each one before confirming.</p>
+    {% for d in bug.duplicate_candidates %}
+    <div class="row">
+        <span><a href="{{ url_for('web.bug_detail', bug_id=d.candidate_id) }}">#{{ d.candidate_id }} {{ d.candidate.title }}</a> similarity {{ '%.2f'|format(d.score) }} ({{ d.status }})</span>
+        {% if staff %}
+        <form method="post" action="{{ url_for('web.review_duplicate', bug_id=bug.id, candidate_id=d.candidate_id) }}">{{ csrf() }}
+            <button name="status" value="confirmed">Confirm and close</button>
+            <button name="status" value="rejected" class="btn-secondary">Not a duplicate</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if staff %}
+<div class="card">
+    <h3>Bug Assignment</h3>
+    <form method="post" action="{{ url_for('web.assign_bug', bug_id=bug.id) }}">{{ csrf() }}
+        <div class="form-group"><label for="assigned_to">Assign To</label>
+            <select id="assigned_to" name="assigned_to"><option value="">Unassigned</option>
+            {% for user in users %}<option value="{{ user.id }}" {% if bug.assignee_id == user.id %}selected{% endif %}>{{ user.username }}</option>{% endfor %}
+            </select></div>
+        <button>Update Assignment</button>
+    </form>
+</div>
+<div class="card">
+    <h3>Update Status</h3>
+    <form method="post" action="{{ url_for('web.update_status', bug_id=bug.id) }}">{{ csrf() }}
+        <div class="form-group"><label for="status">New status</label><select id="status" name="status">{{ options(next_statuses, None, STATUS_LABELS) }}</select></div>
+        <button class="btn-success">Update Status</button>
+    </form>
+</div>
+{% endif %}
+
+{% if can.can_delete_issue(current_user) %}
+<div class="card">
+    <h3>Delete Bug</h3>
+    <p class="muted">This action cannot be undone.</p>
+    <form method="post" action="{{ url_for('web.delete_bug', bug_id=bug.id) }}" data-confirm="Are you sure you want to delete this bug?">{{ csrf() }}
+        <button class="btn-danger">Delete Bug</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <h3>Comments ({{ bug.comments|length }})</h3>
+    <form method="post" action="{{ url_for('web.add_comment', bug_id=bug.id) }}">{{ csrf() }}
+        <div class="form-group"><label for="comment">Comment</label><textarea id="comment" name="comment" maxlength="5000" required></textarea></div>
+        <button>Add Comment</button>
+    </form>
+    {% for comment in bug.comments %}
+    <div class="comment-box">
+        <div class="comment-header">
+            <div><span class="comment-author">{{ comment.author.username }}</span><span class="comment-date">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</span></div>
+            {% if can.can_delete_comment(current_user, comment) %}
+            <form method="post" action="{{ url_for('web.delete_comment', comment_id=comment.id) }}" data-confirm="Delete this comment?">{{ csrf() }}<button class="btn-danger">Delete</button></form>
+            {% endif %}
+        </div>
+        <p class="comment-text">{{ comment.body }}</p>
+    </div>
+    {% else %}<p class="no-comments">No comments yet. Be the first to comment!</p>{% endfor %}
+</div>
+{% endblock %}

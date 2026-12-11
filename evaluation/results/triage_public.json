@@ -1,0 +1,47 @@
+{
+  "dataset": "Eclipse Platform (logpai/bugrepo), chronological split",
+  "component": {
+    "train": 6000,
+    "test": 2000,
+    "majority": {
+      "accuracy": 0.344,
+      "macro_precision": 0.043,
+      "macro_recall": 0.125,
+      "macro_f1": 0.064
+    },
+    "tfidf_logreg": {
+      "accuracy": 0.77,
+      "macro_precision": 0.749,
+      "macro_recall": 0.723,
+      "macro_f1": 0.732
+    },
+    "minilm_logreg": {
+      "accuracy": 0.666,
+      "macro_precision": 0.583,
+      "macro_recall": 0.665,
+      "macro_f1": 0.609
+    }
+  },
+  "priority_as_severity": {
+    "train": 6000,
+    "test": 2000,
+    "majority": {
+      "accuracy": 0.969,
+      "macro_precision": 0.242,
+      "macro_recall": 0.25,
+      "macro_f1": 0.246
+    },
+    "tfidf_logreg": {
+      "accuracy": 0.955,
+      "macro_precision": 0.295,
+      "macro_recall": 0.273,
+      "macro_f1": 0.28
+    },
+    "minilm_logreg": {
+      "accuracy": 0.492,
+      "macro_precision": 0.251,
+      "macro_recall": 0.321,
+      "macro_f1": 0.183
+    }
+  }
+}
