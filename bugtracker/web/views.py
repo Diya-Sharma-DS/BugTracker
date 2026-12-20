@@ -141,6 +141,13 @@ def logout():
 
 
 @web.get("/")
+def landing():
+    if g.user is not None:
+        return redirect(url_for("web.dashboard"))
+    return render_template("landing.html")
+
+
+@web.get("/dashboard")
 @login_required()
 def dashboard():
     recent = issues.list_issues(IssueQuery(per_page=5)).items

@@ -22,7 +22,7 @@ def report(client, **extra):
 
 
 def test_pages_require_login(client):
-    for path in ("/", "/bugs", "/report", "/bug/1", "/users", "/export/csv"):
+    for path in ("/dashboard", "/bugs", "/report", "/bug/1", "/users", "/export/csv"):
         assert client.get(path).headers["Location"] == "/login"
 
 
@@ -36,7 +36,7 @@ def test_report_view_comment_and_escaping(client, accounts):
     assert "&lt;b&gt;bold" in page.text
     assert "a.log" in page.text
     assert "Delete Bug" not in page.text and "Update Status" not in page.text
-    for path in ("/", "/bugs", "/bugs?search=script&assigned=none&sort=-severity"):
+    for path in ("/dashboard", "/bugs", "/bugs?search=script&assigned=none&sort=-severity"):
         assert client.get(path).status_code == 200
     assert client.get("/attachment/1").data == b"trace"
 
@@ -76,7 +76,7 @@ def test_browser_forbidden_and_logout(client, accounts):
     assert client.post("/bug/1/delete").status_code == 403
     assert client.get("/users").status_code == 403
     client.post("/logout")
-    assert client.get("/").headers["Location"] == "/login"
+    assert client.get("/dashboard").headers["Location"] == "/login"
 
 
 def test_csrf_is_enforced_on_forms_but_not_the_token_api(app, client, accounts, monkeypatch):

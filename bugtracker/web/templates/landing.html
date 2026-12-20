@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bug Tracker - Find it. Triage it. Fix it.</title>
+    <meta name="description" content="A bug tracker with ML-assisted triage, duplicate detection and role-based access. Report, assign and resolve issues in one place.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
+</head>
+<body class="landing">
+
+<header class="topbar">
+    <div class="wrap topbar-inner">
+        <a class="brand" href="{{ url_for('web.landing') }}"><span class="brand-mark" aria-hidden="true">🐞</span> Bug Tracker</a>
+        <nav class="topnav" aria-label="Main">
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+            <a href="#triage">Smart triage</a>
+        </nav>
+        <div class="topbar-cta">
+            <a class="btn btn-ghost" href="{{ url_for('web.login') }}">Log in</a>
+            {% if config.ALLOW_REGISTRATION %}
+            <a class="btn btn-primary" href="{{ url_for('web.register') }}">Get started</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<main>
+    <!-- HERO -->
+    <section class="hero">
+        <div class="wrap hero-grid">
+            <div class="hero-copy">
+                <p class="pill">✨ ML-assisted triage · Role-based access · REST API</p>
+                <h1>Find it. <span class="grad">Triage it.</span> Fix it.</h1>
+                <p class="lead">One place to report, prioritise and resolve bugs. Smart suggestions
+                    sort the pile for you, and your team always has the final say.</p>
+                <div class="hero-cta">
+                    {% if config.ALLOW_REGISTRATION %}
+                    <a class="btn btn-primary btn-lg" href="{{ url_for('web.register') }}">Get started <span aria-hidden="true">→</span></a>
+                    {% endif %}
+                    <a class="btn btn-outline btn-lg" href="{{ url_for('web.login') }}">Log in</a>
+                </div>
+                <p class="fine">Create an account in under a minute.</p>
+            </div>
+
+            <!-- Product mock-up (decorative, built in CSS) -->
+            <div class="mock-wrap" role="img" aria-label="Illustration of the Bug Tracker board with open, in progress and closed columns and a triage suggestion">
+                <div class="mock" aria-hidden="true">
+                    <div class="mock-bar"><i></i><i></i><i></i><span>bugtracker / board</span></div>
+                    <div class="mock-body">
+                        <div class="col">
+                            <h4>Open <b>3</b></h4>
+                            <div class="ticket"><span class="chip sev-high">High</span><p>Login page shows nothing in Firefox</p><small>UI</small></div>
+                            <div class="ticket"><span class="chip sev-med">Medium</span><p>CSV export drops accents</p><small>Backend</small></div>
+                            <div class="ticket"><span class="chip sev-low">Low</span><p>Typo on settings page</p><small>UI</small></div>
+                        </div>
+                        <div class="col">
+                            <h4>In progress <b>2</b></h4>
+                            <div class="ticket"><span class="chip sev-high">High</span><p>Slow search on large projects</p><small>Performance</small></div>
+                            <div class="ticket"><span class="chip sev-med">Medium</span><p>Attachment upload times out</p><small>Backend</small></div>
+                        </div>
+                        <div class="col">
+                            <h4>Closed <b>1</b></h4>
+                            <div class="ticket done"><span class="chip sev-low">Low</span><p>Wrong colour on status badge</p><small>UI</small></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="float-card float-triage" aria-hidden="true">
+                    <p class="float-title">🤖 Triage suggestion</p>
+                    <p>Category <strong>UI</strong> · Severity <strong>High</strong></p>
+                    <div class="meter"><span style="width: 82%"></span></div>
+                    <p class="float-foot"><span class="mini ok">Accept</span> <span class="mini">Override</span></p>
+                </div>
+                <div class="float-card float-dupe" aria-hidden="true">
+                    <p class="float-title">🔎 Possible duplicate</p>
+                    <p>“Login screen is blank on Firefox”</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BUILT WITH -->
+    <section class="strip" aria-label="Built with">
+        <div class="wrap strip-inner">
+            <span>Built with</span>
+            <b>Flask</b><b>PostgreSQL</b><b>pgvector</b><b>scikit-learn</b><b>REST API</b><b>Docker</b>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="section">
+        <div class="wrap">
+            <h2 class="section-title">Everything your team needs to squash bugs</h2>
+            <p class="section-sub">Simple enough for a weekend project, solid enough for a real team.</p>
+            <div class="grid">
+                <article class="feature">
+                    <div class="icon c1" aria-hidden="true">📝</div>
+                    <h3>Report in seconds</h3>
+                    <p>Describe the problem, attach logs or screenshots, and leave comments as the fix takes shape.</p>
+                </article>
+                <article class="feature">
+                    <div class="icon c2" aria-hidden="true">🧠</div>
+                    <h3>Smart triage</h3>
+                    <p>A model suggests a category and severity for every new report, so nothing sits unlabelled.</p>
+                </article>
+                <article class="feature">
+                    <div class="icon c3" aria-hidden="true">🔎</div>
+                    <h3>Duplicate detection</h3>
+                    <p>Similar reports are surfaced as you work. Nothing is closed until a person confirms it.</p>
+                </article>
+                <article class="feature">
+                    <div class="icon c4" aria-hidden="true">👥</div>
+                    <h3>Assign and track</h3>
+                    <p>Give every bug an owner, move it from open to in progress to closed, and see it all on a dashboard.</p>
+                </article>
+                <article class="feature">
+                    <div class="icon c5" aria-hidden="true">🔐</div>
+                    <h3>Roles that make sense</h3>
+                    <p>Reporters, developers and admins each get the right level of access, with sessions and tokens secured.</p>
+                </article>
+                <article class="feature">
+                    <div class="icon c6" aria-hidden="true">📤</div>
+                    <h3>Export and integrate</h3>
+                    <p>Download everything as CSV, or connect your own tools through the token-based REST API.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how" class="section alt">
+        <div class="wrap">
+            <h2 class="section-title">From “it’s broken” to “it’s fixed”</h2>
+            <p class="section-sub">Three steps, no training required.</p>
+            <ol class="steps">
+                <li>
+                    <span class="num">1</span>
+                    <h3>Report</h3>
+                    <p>Anyone on the team files a bug and leaves category and severity blank if they’re unsure.</p>
+                </li>
+                <li>
+                    <span class="num">2</span>
+                    <h3>Triage</h3>
+                    <p>The model suggests labels and flags likely duplicates. A developer accepts or overrides.</p>
+                </li>
+                <li>
+                    <span class="num">3</span>
+                    <h3>Resolve</h3>
+                    <p>Assign an owner, discuss in comments, and close it out when it’s done.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- TRIAGE SPOTLIGHT -->
+    <section id="triage" class="section">
+        <div class="wrap spotlight">
+            <div>
+                <p class="eyebrow">Assistive, not autonomous</p>
+                <h2 class="section-title left">AI that helps. People that decide.</h2>
+                <p class="section-sub left">The triage model speeds up the boring part and stays out of the way when it matters.</p>
+                <ul class="checks">
+                    <li>A value chosen by a person is never overwritten.</li>
+                    <li>The model never assigns <em>critical</em>. Possible criticals are queued for a human.</li>
+                    <li>Duplicates are suggestions only. Nothing is closed without confirmation.</li>
+                    <li>If a model fails, the bug report is still saved.</li>
+                </ul>
+            </div>
+            <div class="panel" aria-hidden="true">
+                <p class="panel-label">New report</p>
+                <p class="panel-title">“Firefox login page shows nothing”</p>
+                <div class="panel-row"><span>Category</span><span class="chip sev-info">UI · 91%</span></div>
+                <div class="panel-row"><span>Severity</span><span class="chip sev-high">High · suggested</span></div>
+                <div class="panel-row"><span>Duplicate?</span><span class="chip sev-med">1 similar issue</span></div>
+                <div class="panel-actions"><span class="mini ok">Accept</span><span class="mini">Override</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="cta">
+        <div class="wrap cta-inner">
+            <h2>Ready to tame your bug list?</h2>
+            <p>Create an account and file your first bug in a minute.</p>
+            <div class="hero-cta center">
+                {% if config.ALLOW_REGISTRATION %}
+                <a class="btn btn-light btn-lg" href="{{ url_for('web.register') }}">Get started <span aria-hidden="true">→</span></a>
+                {% endif %}
+                <a class="btn btn-outline-light btn-lg" href="{{ url_for('web.login') }}">Log in</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="wrap footer-inner">
+        <span>🐞 Bug Tracker · © 2026</span>
+        <span>
+            <a href="https://github.com/Diya-Sharma-DS/BugTracker" rel="noopener">Source on GitHub</a>
+        </span>
+    </div>
+</footer>
+
+</body>
+</html>
