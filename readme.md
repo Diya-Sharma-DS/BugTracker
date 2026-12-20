@@ -36,6 +36,12 @@ docker compose exec web flask --app bugtracker create-user yourname you@example.
 2. Sign in as `dev`, open it, and accept or override the suggestion.
 3. Report "Firefox login page shows nothing" and look at *Possible duplicates*.
 
+## Boards and views
+
+**All bugs** is a board. The Table view groups bugs by status, with coloured status and severity cells and a severity bar under each group. Developers and admins can change a status straight from the cell. The Kanban view shows the same bugs as columns; developers and admins drag a card to another column. Both use the same transition rules as the detail page (a closed bug can only be reopened), and a move the rules forbid is put back with a message. Drag and drop needs a mouse; on a touch screen use the Table view's status cell.
+
+The sidebar has shortcuts for *Reported by me*, and for developers *Assigned to me* and *Awaiting review*.
+
 ## Run the tests
 
 Tests need PostgreSQL with pgvector. They **erase** the database they point at, and refuse

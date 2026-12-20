@@ -1,25 +1,64 @@
-{% extends "base.html" %}{% from "macros.html" import issue_table %}
+{% extends "base.html" %}{% from "macros.html" import issue_table, icon %}
 {% block content %}
-{% set colors = {'UI': '#2793db', 'Backend': '#ec7347', 'Performance': '#f39c12', 'Security': '#bc93cd', 'Database': '#57c5af', 'API': '#32506e', 'Other': '#809fa1'} %}
-<div class="row">
-    <h2>Bug Dashboard</h2>
-    {% if can.is_staff(current_user) %}<a class="button" href="{{ url_for('web.export_csv') }}">Export to CSV</a>{% endif %}
-</div>
-<div class="stats">
-    {% for label, number in [('Total Bugs', stats.total), ('Open Bugs', stats.by_status.open), ('In Progress', stats.by_status.progress), ('Closed', stats.by_status.closed), ('Awaiting triage review', stats.needs_review)] %}
-    <div class="stat-card"><div class="stat-number">{{ number }}</div><div class="stat-label">{{ label }}</div></div>
-    {% endfor %}
-</div>
-<div class="chart-container">
-    <h3>Category Distribution</h3>
-    <div class="legend">
-        {% for category, color in colors.items() %}
-        <div class="legend-item"><div class="legend-color" style="background: {{ color }};"></div><span>{{ category }}: {{ stats.by_category[category] }} bugs</span></div>
-        {% endfor %}
+{% set staff = can.is_staff(current_user) %}
+{% set colors = {'UI': '#2f6fe0', 'Backend': '#d9480f', 'Performance': '#c27a00', 'Security': '#8a4fbf', 'Database': '#0f8f7a', 'API': '#3d5a80', 'Other': '#6b7a90'} %}
+{% set category_peak = [stats.by_category.values()|max, 1]|max %}
+{% set severity_peak = [stats.by_severity.values()|max, 1]|max %}
+{% set total = [stats.total, 1]|max %}
+<div class="page-head">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="muted">{{ stats.total }} {{ 'bug' if stats.total == 1 else 'bugs' }} across the workspace</p>
     </div>
+    {% if staff %}<a class="button button-quiet" href="{{ url_for('web.export_csv') }}">{{ icon('download') }}<span>Export to CSV</span></a>{% endif %}
 </div>
-<div class="card">
-    <h3>Recent Bugs</h3>
-    {% if recent_bugs %}{{ issue_table(recent_bugs) }}{% else %}<p class="muted">No bugs reported yet.</p>{% endif %}
+
+<div class="stats">
+    <a class="stat-card" href="{{ url_for('web.all_bugs') }}"><div class="stat-number">{{ stats.total }}</div><div class="stat-label">Total Bugs</div></a>
+    <a class="stat-card stat-open" href="{{ url_for('web.all_bugs', status='open') }}"><div class="stat-number">{{ stats.by_status.open }}</div><div class="stat-label">Open Bugs</div></a>
+    <a class="stat-card stat-progress" href="{{ url_for('web.all_bugs', status='progress') }}"><div class="stat-number">{{ stats.by_status.progress }}</div><div class="stat-label">In Progress</div></a>
+    <a class="stat-card stat-closed" href="{{ url_for('web.all_bugs', status='closed') }}"><div class="stat-number">{{ stats.by_status.closed }}</div><div class="stat-label">Closed</div></a>
+    {% if staff %}<a class="stat-card stat-review" href="{{ url_for('web.all_bugs', needs_review='true') }}">{% else %}<div class="stat-card stat-review">{% endif %}<div class="stat-number">{{ stats.needs_review }}</div><div class="stat-label">Awaiting triage review</div>{% if staff %}</a>{% else %}</div>{% endif %}
 </div>
+
+<div class="panels">
+    <section class="panel">
+        <h2>Status</h2>
+        <div class="spread spread-tall" aria-hidden="true">
+            {% for status, label in [('open', 'Open'), ('progress', 'In Progress'), ('closed', 'Closed')] %}
+            {% if stats.by_status[status] %}<span class="seg pill-{{ status }}" style="width: {{ (stats.by_status[status] * 100 / total)|round(1) }}%"></span>{% endif %}
+            {% endfor %}
+        </div>
+        <ul class="legend">
+            {% for status, label in [('open', 'Open'), ('progress', 'In Progress'), ('closed', 'Closed')] %}
+            <li><span class="swatch pill-{{ status }}"></span>{{ label }}<strong>{{ stats.by_status[status] }}</strong></li>
+            {% endfor %}
+        </ul>
+    </section>
+    <section class="panel">
+        <h2>Severity</h2>
+        <ul class="bars">
+            {% for severity in SEVERITIES|reverse %}
+            <li><span class="bar-label">{{ severity|capitalize }}</span>
+                <span class="bar-track"><span class="bar-fill pill-{{ severity }}" style="width: {{ (stats.by_severity[severity] * 100 / severity_peak)|round(1) }}%"></span></span>
+                <span class="bar-value">{{ stats.by_severity[severity] }}</span></li>
+            {% endfor %}
+        </ul>
+    </section>
+    <section class="panel">
+        <h2>Category</h2>
+        <ul class="bars">
+            {% for category, color in colors.items() %}
+            <li><span class="bar-label">{{ category }}</span>
+                <span class="bar-track"><span class="bar-fill" style="width: {{ (stats.by_category[category] * 100 / category_peak)|round(1) }}%; background: {{ color }}"></span></span>
+                <span class="bar-value">{{ stats.by_category[category] }}</span></li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+
+<section class="panel panel-wide">
+    <div class="row"><h2>Recent bugs</h2><a href="{{ url_for('web.all_bugs') }}">View all bugs</a></div>
+    {% if recent_bugs %}{{ issue_table(recent_bugs) }}{% else %}<p class="empty">No bugs reported yet. <a href="{{ url_for('web.report_bug') }}">Report the first one.</a></p>{% endif %}
+</section>
 {% endblock %}

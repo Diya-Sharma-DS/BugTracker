@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     MINILM_DIR=/opt/minilm TRIAGE_MODEL_PATH=/app/models/triage.joblib
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt gunicorn==23.0.0
 COPY --from=model /build/minilm /opt/minilm
 COPY bugtracker bugtracker
 COPY migrations migrations

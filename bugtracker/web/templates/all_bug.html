@@ -1,35 +1,101 @@
-{% extends "base.html" %}{% from "macros.html" import options, issue_table %}
+{% extends "base.html" %}{% from "macros.html" import options, icon, avatar, badge, bug_row, table_head %}
 {% block content %}
-<h2>All Bugs</h2>
-<div class="filter-section">
-    <form method="get">
-        <div class="filter-row">
-            <div class="form-group"><label for="search">Search</label><input type="text" id="search" name="search" maxlength="200" value="{{ filters.get('search', '') }}"></div>
-            <div class="form-group"><label for="category">Category</label><select id="category" name="category"><option value="">All</option>{{ options(CATEGORIES, filters.get('category')) }}</select></div>
-            <div class="form-group"><label for="severity">Severity</label><select id="severity" name="severity"><option value="">All</option>{{ options(SEVERITIES, filters.get('severity')) }}</select></div>
-            <div class="form-group"><label for="status">Status</label><select id="status" name="status"><option value="">All</option>{{ options(STATUSES, filters.get('status'), STATUS_LABELS) }}</select></div>
-            <div class="form-group"><label for="assigned">Assigned To</label>
-                <select id="assigned" name="assigned"><option value="">Anyone</option>
-                    <option value="none" {% if filters.get('assigned') == 'none' %}selected{% endif %}>Unassigned</option>
-                    {% for user in users %}<option value="{{ user.id }}" {% if filters.get('assigned') == user.id|string %}selected{% endif %}>{{ user.username }}</option>{% endfor %}
-                </select></div>
-            <div class="form-group"><label for="sort">Sort by</label>
-                <select id="sort" name="sort">
-                    {% for value, label in [('-created_at', 'Newest'), ('created_at', 'Oldest'), ('-severity', 'Most severe'), ('-updated_at', 'Recently updated'), ('title', 'Title'), ('status', 'Status')] %}
-                    <option value="{{ value }}" {% if filters.get('sort') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                </select></div>
-        </div>
-        <button>Apply Filters</button> <a href="{{ url_for('web.all_bugs') }}">Clear filters</a>
-    </form>
-</div>
-<div class="card">
-    {% if page.items %}
-    <p class="muted">{{ page.total }} matching, page {{ page.page }} of {{ page.pages }}</p>
-    {{ issue_table(page.items) }}
-    <div class="row">
-        <span>{% if page.has_prev %}<a href="{{ url_for('web.all_bugs', page=page.prev_num, **link_args) }}">Previous page</a>{% endif %}</span>
-        <span>{% if page.has_next %}<a href="{{ url_for('web.all_bugs', page=page.next_num, **link_args) }}">Next page</a>{% endif %}</span>
+{% set staff = can.is_staff(current_user) %}
+<div class="page-head">
+    <div>
+        <h1>All bugs</h1>
+        <p class="muted">{{ page.total }} {{ 'bug' if page.total == 1 else 'bugs' }}{% if page.pages > 1 %} · page {{ page.page }} of {{ page.pages }}{% endif %}</p>
     </div>
-    {% else %}<p class="muted">No bugs found matching your criteria.</p>{% endif %}
+    <a class="button" href="{{ url_for('web.report_bug') }}">{{ icon('plus') }}<span>New bug</span></a>
 </div>
+
+<nav class="view-tabs" aria-label="Board views">
+    <a href="{{ url_for('web.all_bugs', **tab_args) }}" {% if view == 'table' %}aria-current="page"{% endif %}>{{ icon('table') }}<span>Table</span></a>
+    <a href="{{ url_for('web.all_bugs', view='kanban', **tab_args) }}" {% if view == 'kanban' %}aria-current="page"{% endif %}>{{ icon('kanban') }}<span>Kanban</span></a>
+</nav>
+
+<form method="get" class="toolbar" data-autosubmit>
+    <input type="hidden" name="view" value="{{ view }}">
+    {% if filters.get('search') %}<input type="hidden" name="search" value="{{ filters.get('search') }}">{% endif %}
+    <select name="assigned" aria-label="Person">
+        <option value="">Anyone</option>
+        <option value="none" {% if filters.get('assigned') == 'none' %}selected{% endif %}>Unassigned</option>
+        {% for user in users %}<option value="{{ user.id }}" {% if filters.get('assigned') == user.id|string %}selected{% endif %}>{{ user.username }}</option>{% endfor %}
+    </select>
+    <select name="severity" aria-label="Severity"><option value="">Any severity</option>{{ options(SEVERITIES, filters.get('severity')) }}</select>
+    <select name="category" aria-label="Category"><option value="">Any category</option>{{ options(CATEGORIES, filters.get('category')) }}</select>
+    <select name="status" aria-label="Status"><option value="">Any status</option>{{ options(STATUSES, filters.get('status'), STATUS_LABELS) }}</select>
+    <select name="sort" aria-label="Sort by">
+        {% for value, label in [('-created_at', 'Newest'), ('created_at', 'Oldest'), ('-severity', 'Most severe'), ('-updated_at', 'Recently updated'), ('title', 'Title'), ('status', 'Status')] %}
+        <option value="{{ value }}" {% if filters.get('sort') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button>Apply</button>
+    <a href="{{ url_for('web.all_bugs', view=view) }}">Clear</a>
+</form>
+
+{% if view == 'kanban' %}
+<div class="kanban" data-transitions='{{ transitions|tojson }}'>
+    {% for status in visible_statuses %}
+    {% set items = groups[status] %}
+    <section class="column" data-drop-status="{{ status }}" aria-label="{{ STATUS_LABELS[status] }}">
+        <h2 class="column-head pill-{{ status }}"><span>{{ STATUS_LABELS[status] }}</span><span class="column-count">{{ items|length }}</span></h2>
+        <div class="column-body">
+            {% for bug in items %}
+            <article class="bug-card" data-status="{{ status }}"
+                {% if staff %}draggable="true" data-move-url="{{ url_for('web.move_bug', bug_id=bug.id) }}"{% endif %}>
+                <a class="card-title" href="{{ url_for('web.bug_detail', bug_id=bug.id) }}">{{ bug.title }}</a>
+                <div class="card-meta">
+                    <span class="bug-id">#{{ bug.id }}</span>
+                    {{ badge(bug.severity) }}
+                    {% if bug.category %}<span class="chip">{{ bug.category }}</span>{% endif %}
+                </div>
+                <div class="card-foot">{{ avatar(bug.assignee) }}<span>{{ bug.assignee.username if bug.assignee else 'Unassigned' }}</span></div>
+            </article>
+            {% endfor %}
+            <p class="empty" {% if items %}hidden{% endif %}>No bugs here</p>
+        </div>
+    </section>
+    {% endfor %}
+</div>
+{% if staff %}<p class="muted hint">Drag a card to another column to change its status. You can also change it from the Table view.</p>{% endif %}
+
+{% else %}
+{% for status in visible_statuses %}
+{% set items = groups[status] %}
+<section class="group group-{{ status }}">
+    <h2 class="group-head">
+        <button type="button" class="group-toggle" aria-expanded="true" data-toggle-group>{{ icon('chevron') }}<span>{{ STATUS_LABELS[status] }}</span></button>
+        <span class="group-count">{{ items|length }} {{ 'bug' if items|length == 1 else 'bugs' }}</span>
+    </h2>
+    <div class="group-body">
+        <div class="table-scroll">
+            <table class="board-table">
+                {{ table_head() }}
+                <tbody>
+                {% for bug in items %}{{ bug_row(bug, staff, TRANSITIONS) }}
+                {% else %}<tr><td colspan="6" class="empty">No bugs here</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if items %}
+        <div class="spread" aria-hidden="true">
+            {% for severity in SEVERITIES|reverse %}
+            {% set n = items|selectattr('severity', 'equalto', severity)|list|length %}
+            {% if n %}<span class="seg pill-{{ severity }}" style="width: {{ (n * 100 / items|length)|round(1) }}%" title="{{ n }} {{ severity }}"></span>{% endif %}
+            {% endfor %}
+            {% set unset = items|selectattr('severity', 'none')|list|length %}
+            {% if unset %}<span class="seg pill-unset" style="width: {{ (unset * 100 / items|length)|round(1) }}%" title="{{ unset }} not set"></span>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endfor %}
+{% endif %}
+
+{% if page.pages > 1 %}
+<div class="pager">
+    <span>{% if page.has_prev %}<a href="{{ url_for('web.all_bugs', page=page.prev_num, **link_args) }}">Previous page</a>{% endif %}</span>
+    <span>{% if page.has_next %}<a href="{{ url_for('web.all_bugs', page=page.next_num, **link_args) }}">Next page</a>{% endif %}</span>
+</div>
+{% endif %}
 {% endblock %}

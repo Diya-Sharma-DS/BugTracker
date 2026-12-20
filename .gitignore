@@ -4,7 +4,7 @@ venv/
 __pycache__/
 *.pyc
 models/
-data/
+/data/
 .coverage
 .pytest_cache/
 .ruff_cache/

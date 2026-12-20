@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-    <h2>{{ status }}: {{ message }}</h2>
+<div class="panel">
+    <h1>{{ status }}: {{ message }}</h1>
     {% for item in details or [] %}<p>{{ item.field }}: {{ item.message }}</p>{% endfor %}
     <p><a href="{{ url_for('web.dashboard') }}">Back to the dashboard</a></p>
 </div>

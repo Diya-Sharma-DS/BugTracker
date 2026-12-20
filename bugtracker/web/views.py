@@ -6,6 +6,7 @@ from flask import (
     current_app,
     flash,
     g,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -35,11 +36,20 @@ from bugtracker.security.auth import user_for_claims
 from bugtracker.services import issues, triage, users
 from bugtracker.web import web
 
+STATUS_LABELS = {"open": "Open", "progress": "In Progress", "closed": "Closed"}
+BOARD_PAGE_SIZE = 100  # the board shows whole groups, so it asks for the largest page
+
 auth_limit = limiter.shared_limit(
     lambda: current_app.config["AUTH_RATE_LIMIT"],
     scope="web-auth",
     methods=["POST"],
 )
+
+
+@web.app_template_filter("avatar_tone")
+def avatar_tone(name: str) -> int:
+    """A stable colour (0-7) per username, so a person looks the same everywhere."""
+    return sum(str(name).encode()) % 8
 
 
 @web.before_request
@@ -58,7 +68,8 @@ def template_globals():
         "CATEGORIES": CATEGORIES,
         "SEVERITIES": SEVERITIES,
         "STATUSES": STATUSES,
-        "STATUS_LABELS": {"open": "Open", "progress": "In Progress", "closed": "Closed"},
+        "STATUS_LABELS": STATUS_LABELS,
+        "TRANSITIONS": issues.TRANSITIONS,
         "can": permissions,
         "current_user": g.get("user"),
     }
@@ -185,7 +196,8 @@ def _attach(issue, file):
 @web.get("/bugs")
 @login_required()
 def all_bugs():
-    args = {k: v for k, v in request.args.items() if v and k != "assigned"}
+    view = "kanban" if request.args.get("view") == "kanban" else "table"
+    args = {k: v for k, v in request.args.items() if v and k not in ("assigned", "view")}
     # The filter form uses one "assigned" select for both cases.
     assigned = request.args.get("assigned", "")
     if assigned == "none":
@@ -194,15 +206,25 @@ def all_bugs():
         args["assignee_id"] = assigned
     if "search" in args:
         args["q"] = args.pop("search")
+    args.setdefault("per_page", str(BOARD_PAGE_SIZE))
     query = IssueQuery.model_validate(args)
     page = issues.list_issues(query)
+    groups = {status: [] for status in STATUSES}
+    for bug in page.items:
+        groups[bug.status].append(bug)
     link_args = {k: v for k, v in request.args.items() if k != "page" and v}
+    tab_args = {k: v for k, v in link_args.items() if k != "view"}
     return render_template(
         "all_bug.html",
-        title="All Bugs",
+        title="Bugs",
         page=page,
+        view=view,
+        groups=groups,
+        visible_statuses=[query.status] if query.status else list(STATUSES),
+        transitions={status: sorted(to) for status, to in issues.TRANSITIONS.items()},
         filters=request.args,
         link_args=link_args,
+        tab_args=tab_args,
         users=users.assignable_users(),
     )
 
@@ -240,6 +262,25 @@ def assign_bug(bug_id):
 @login_required("developer", "admin")
 def update_status(bug_id):
     return _update(bug_id, form_data("status"), "Status updated")
+
+
+@web.post("/bug/<int:bug_id>/move")
+@login_required("developer", "admin")
+def move_bug(bug_id):
+    """Change a bug's status from the board (drag and drop or the status cell).
+
+    Answers JSON, because the page stays where it is. The same transition and
+    permission rules as the detail page apply, since both go through update_issue.
+    """
+    try:
+        data = IssueUpdate(**form_data("status"))
+        bug = issues.update_issue(g.user, issues.get_issue(bug_id), data)
+    except ValidationError:
+        return jsonify(ok=False, message="Choose a valid status"), 422
+    except AppError as error:
+        return jsonify(ok=False, message=error.message), error.status
+    label = STATUS_LABELS[bug.status]
+    return jsonify(ok=True, status=bug.status, message=f"Bug #{bug.id} moved to {label}")
 
 
 @web.post("/bug/<int:bug_id>/delete")

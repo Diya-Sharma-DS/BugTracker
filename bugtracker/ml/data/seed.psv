@@ -1,0 +1,113 @@
+# category|severity|title|description   (hand-written training examples)
+UI|low|Typo on settings page|The heading reads "Prefrences" instead of "Preferences".
+UI|low|Save button slightly misaligned|On the profile form the save button sits a few pixels lower than cancel.
+UI|low|Tooltip colour hard to read|Grey tooltip text on the dashboard has weak contrast in the light theme.
+UI|low|Footer icon looks blurry|The logo icon in the footer is pixelated on high resolution displays.
+UI|medium|Dropdown hidden behind modal|The assignee dropdown renders underneath the dialog so options cannot be seen.
+UI|medium|Table overflows on mobile|On a phone the issue table is wider than the screen and columns are cut off.
+UI|medium|Dark mode leaves white panels|Switching theme keeps the sidebar and cards white, making labels invisible.
+UI|medium|Form clears after validation message|If one field is invalid the whole form is emptied and must be retyped.
+UI|medium|Sort arrow shows wrong direction|Clicking the date column header flips the arrow opposite to the order shown.
+UI|high|Submit button does nothing in Safari|Clicking submit on the checkout screen has no effect in Safari, users cannot order.
+UI|high|Login screen is blank on Firefox|The sign-in page renders as an empty white screen so Firefox users cannot get in.
+UI|high|Menu cannot be opened on tablets|The navigation menu does not respond to touch, most of the app is unreachable.
+UI|critical|Entire app shows white screen after release|Every user sees a blank page in production, nothing can be clicked or used.
+UI|critical|Delete and Cancel buttons are swapped|Pressing Cancel permanently deletes the customer record for all users.
+UI|low|Placeholder text overlaps label|In the search box the placeholder collides with the floating label.
+UI|medium|Date picker shows previous month|Opening the calendar widget starts on last month and selection jumps.
+Backend|low|Verbose debug lines in server log|The worker prints noisy debug output on every loop, cluttering the logs.
+Backend|low|Welcome email has wrong greeting|The mail service writes "Dear null" when a user has no first name.
+Backend|medium|Nightly report job runs twice|The cron scheduler triggers the summary task two times and managers get duplicate mail.
+Backend|medium|File upload rejected for uppercase extension|The server refuses .PNG files although .png is accepted.
+Backend|medium|Timezone ignored by scheduler|Reminders are sent using server time rather than the account timezone.
+Backend|high|Background worker crashes on empty queue message|The consumer raises an unhandled exception and stops processing jobs.
+Backend|high|Password reset emails are never sent|The mail task fails silently so users cannot recover their accounts.
+Backend|high|Server returns exception when saving order|A NoneType traceback appears in the service layer and the order is lost.
+Backend|critical|Payment service down in production|The process exits on startup after deploy, no customer can pay.
+Backend|critical|Invoices charged twice to all customers|A retry bug in the billing worker takes money twice across production.
+Backend|medium|Webhook retries stop after first failure|Our integration handler gives up immediately instead of backing off.
+Backend|medium|PDF generation produces empty file|The document service finishes without error but the output has no content.
+Backend|high|Service fails to restart after config change|The application will not boot when an optional setting is absent.
+Backend|low|Deprecated library warning at startup|Boot shows a deprecation warning from an old logging package.
+Backend|medium|Queue backlog not retried after restart|Pending jobs are forgotten when the worker is redeployed.
+Backend|high|Import job aborts halfway|Bulk import process dies on one bad record and skips every following one.
+Performance|low|Animation stutters on old laptops|Expanding a panel drops frames slightly on low end hardware.
+Performance|low|Small delay opening the help drawer|It takes about a second to appear the first time.
+Performance|medium|Search takes eight seconds|Results for common words are very slow to come back.
+Performance|medium|Dashboard slow with many projects|Loading charts takes much longer as the number of projects grows.
+Performance|medium|CPU usage high while idle|The browser tab keeps a core busy even when nothing is happening.
+Performance|medium|Image thumbnails load sluggishly|Gallery scrolling lags because full size pictures are downloaded.
+Performance|high|Memory leak forces hourly restarts|Memory grows steadily until the process is killed by the system.
+Performance|high|Requests time out under load|With two hundred users most pages exceed the thirty second timeout.
+Performance|high|Export freezes the application|Generating a large spreadsheet blocks everyone else for minutes.
+Performance|critical|Site unusable at peak, latency over a minute|All production customers see timeouts and sales have stopped.
+Performance|critical|CPU pinned at 100 percent on all nodes|The whole platform has ground to a halt and nobody can use it.
+Performance|medium|Startup time doubled after upgrade|Cold start now takes forty seconds instead of twenty.
+Performance|low|Redundant calls on page focus|The same data is fetched again every time the window regains focus.
+Performance|high|Throughput collapses during batch run|The system crawls and response times spike whenever reconciliation runs.
+Performance|medium|Autocomplete lags behind typing|Suggestions appear well after each keystroke.
+Performance|high|Disk fills with temporary files|Cache is never evicted, space runs out and everything slows to a stop.
+Security|low|Server version shown in headers|Responses reveal the exact web server version number.
+Security|low|Password field allows autocomplete|The browser offers to remember the admin password on shared machines.
+Security|medium|No lockout after failed logins|An attacker can try unlimited passwords against an account.
+Security|medium|Session stays valid after logout|The old cookie can still be replayed after signing out.
+Security|medium|Missing CSRF protection on profile form|Another site could submit changes on behalf of a signed in user.
+Security|high|Stored XSS in comment box|A script tag typed in a comment runs in other users' browsers.
+Security|high|Any user can view other users' invoices|Changing the id in the URL exposes private documents without a permission check.
+Security|high|Reset token never expires|A password reset link from months ago still lets someone take the account.
+Security|critical|SQL injection on login form|Entering a quote and OR 1=1 signs in as administrator without a password.
+Security|critical|Customer passwords stored in plain text|The users table holds readable passwords and a leak would expose everyone.
+Security|critical|API secret key committed to public repository|The production credential is visible to anyone and must be revoked.
+Security|critical|Unauthenticated access to admin panel|Anyone on the internet can open the admin pages and delete accounts.
+Security|high|Reporter can promote themselves to admin|Sending a role field in the update request escalates privileges.
+Security|medium|Weak passwords accepted|Registration allows a password of a single character.
+Security|medium|Sensitive tokens written to logs|Bearer tokens appear in plain form in application log files.
+Security|high|Outdated dependency with known vulnerability|The library version in use has a published remote code execution advisory.
+Database|low|Unused index on audit table|An index that no query uses is wasting storage.
+Database|low|Column name misspelled in schema|The table has a column called adress, which confuses reporting.
+Database|medium|Missing index makes report query slow|The planner does a sequential scan over the orders table.
+Database|medium|Duplicate rows allowed in members table|There is no unique constraint so the same membership is inserted twice.
+Database|medium|Migration fails on non-empty table|Adding a NOT NULL column without default breaks the schema upgrade.
+Database|medium|Dates stored as strings|Sorting by date in SQL gives the wrong order because the column is text.
+Database|high|Deadlock when updating inventory|Concurrent transactions deadlock in postgres and one write is rejected.
+Database|high|Connection pool exhausted|The database refuses new connections and queries start failing.
+Database|high|Deleting a user leaves orphaned records|Foreign keys are missing so related rows point to nothing.
+Database|critical|Data loss after migration|The upgrade script dropped a table and production records are gone.
+Database|critical|Nightly backups have been empty for weeks|Restore is impossible, the backup files contain no rows.
+Database|critical|Primary database corrupted|Queries return damaged data and the whole service is down.
+Database|medium|Replica lags several minutes behind|Reads from the standby show stale rows.
+Database|high|Transaction not rolled back on error|Half written rows remain in the tables when a save fails.
+Database|low|Seed script inserts test rows twice|Running the fixture loader again repeats sample data in development.
+Database|medium|Decimal precision lost for amounts|The numeric column rounds values to whole numbers.
+API|low|Inconsistent field naming in JSON|Some endpoints return userId while others return user_id.
+API|low|Documentation shows wrong example response|The REST reference lists a field the endpoint no longer returns.
+API|medium|Wrong status code for missing resource|GET on an unknown id answers 500 instead of 404.
+API|medium|Pagination parameter ignored|The list endpoint returns every item regardless of per_page.
+API|medium|CORS error from partner client|Browser requests from the allowed origin are blocked on preflight.
+API|medium|Validation errors lack details|A bad payload yields 400 with an empty body so clients cannot fix it.
+API|high|POST orders endpoint rejects valid payload|Integrators receive 422 for requests that worked last week.
+API|high|Breaking change in response format|A renamed JSON property crashes mobile clients already released.
+API|high|Rate limiter blocks all requests|Every caller gets 429 on the first call to the REST gateway.
+API|critical|Public API returns 503 for every endpoint|All integrations are down and customers cannot transact.
+API|critical|Endpoint returns other tenants' data|Calls with one customer's key respond with everybody's records.
+API|medium|Content-Type header incorrect|JSON responses are labelled text/html and some clients fail to parse them.
+API|low|Trailing slash causes redirect|Requesting the endpoint with a slash costs an extra round trip.
+API|high|Authentication header ignored by v2 endpoint|Valid requests to the new route are answered with 401.
+API|medium|GraphQL query returns null for nested field|The resolver omits comments from the response.
+API|medium|Webhook payload missing timestamp|The JSON sent to subscribers lacks the documented created_at property.
+Other|low|Update the licence year|The repository notice still shows last year.
+Other|low|Readme has broken link|The contributing guide link in the documentation leads nowhere.
+Other|low|Suggestion for keyboard shortcuts|It would be nice to have shortcuts, as a feature request.
+Other|low|Request for CSV import|Teams would like to bring in issues from a spreadsheet some day.
+Other|low|Onboarding guide is outdated|New starters follow steps that no longer match.
+Other|medium|CI pipeline fails intermittently|A flaky test makes the build go red about one time in five.
+Other|medium|Installer instructions wrong for Windows|Following the setup document does not work on a fresh machine.
+Other|medium|Translation missing for French|Several strings stay in English.
+Other|medium|Office printer not detected|The shared hardware printer does not appear on team laptops.
+Other|medium|Licence count wrong in vendor portal|The third party tool says we have fewer seats than purchased.
+Other|high|Release pipeline cannot publish builds|Nobody can ship a fix because the deployment tooling is broken.
+Other|high|Domain certificate expires tomorrow|Renewal has not been arranged with the provider.
+Other|high|Company VPN disconnects the whole team|Staff cannot reach internal tools from home.
+Other|low|Meeting room screen flickers|The hardware in room two blinks occasionally.
+Other|medium|Test environment data is stale|Testers cannot reproduce issues with old sample content.
+Other|low|Rename the project in documents|Marketing changed the product name.

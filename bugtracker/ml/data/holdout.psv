@@ -1,0 +1,36 @@
+# Held-out examples, never used for training.
+UI|low|Label wraps awkwardly|The word Severity breaks onto two lines in the filter bar at narrow widths.
+UI|medium|Checkbox state not shown|Ticking the box saves the choice but the tick mark is invisible.
+UI|high|Cannot scroll to the confirm button|On small laptops the popup is taller than the window and orders cannot be completed.
+UI|low|Hover highlight stays on|Rows remain shaded after the mouse leaves.
+UI|medium|Chart legend overlaps bars|The key is drawn on top of the graph.
+Backend|medium|Reminder service skips weekends wrongly|The scheduled task also skips Fridays.
+Backend|high|Worker dies when attachment is large|The processing job throws an out of range exception and halts.
+Backend|critical|Order processor stopped in production|No orders have been fulfilled since the deployment, the daemon keeps exiting.
+Backend|low|Log timestamps lack seconds|Server entries are only precise to the minute.
+Backend|medium|SMS notification sent to old number|The messaging component caches contact details.
+Performance|medium|Filtering the list is sluggish|Applying a tag takes five seconds.
+Performance|high|App hangs when opening big projects|The tab stops responding for minutes.
+Performance|low|Slight lag when switching tabs|A barely noticeable pause.
+Performance|critical|Everything times out for every customer|Response times are enormous and the business cannot operate.
+Performance|medium|Memory use climbs during long sessions|After a day the client feels heavy.
+Security|critical|Anyone can download the database dump|A public URL serves a full export including password hashes.
+Security|high|Deactivated employee can still sign in|Access is not revoked when the account is disabled.
+Security|medium|Login message reveals valid emails|The error differs for unknown and known addresses.
+Security|low|Cookie missing SameSite attribute|A hardening header is absent.
+Security|high|Script injection through display name|HTML in a nickname executes for viewers.
+Database|medium|Report counts include deleted rows|The SQL view ignores the soft delete flag.
+Database|high|Writes fail because table is full of locks|A long transaction blocks updates in postgres.
+Database|critical|Customer records overwritten by migration|Every row now holds the same address and originals are lost.
+Database|low|Table comments missing|Schema columns are undocumented.
+Database|medium|Slow query on invoices table|An index would help the planner.
+API|medium|Delete endpoint returns 200 for unknown id|Clients expect a not found status.
+API|high|Token refresh endpoint always errors|Integrations are logged out after an hour.
+API|low|Response includes unused field|The JSON carries a legacy property.
+API|medium|Query filter rejects dates in ISO format|The REST parameter only accepts another layout.
+API|critical|All REST calls fail after upgrade|Every partner request returns an error and trading is halted.
+Other|low|Wiki page needs tidying|Old notes should be archived.
+Other|medium|Build takes a manual step|Someone must copy a file before packaging.
+Other|low|Feature idea: calendar view|A request to see deadlines by month.
+Other|high|Shared mailbox no longer receives mail|Support requests from customers are going nowhere.
+Other|medium|Laptop docking station unreliable|External monitors disconnect.

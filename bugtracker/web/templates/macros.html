@@ -1,28 +1,59 @@
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 
-{% macro badge(value) %}{% if value %}<span class="badge badge-{{ value }}">{{ value }}</span>{% else %}<span class="muted">not set</span>{% endif %}{% endmacro %}
+{# Status and severity share one look: a coloured pill, with the words spelled out. #}
+{% macro badge(value) %}{% set labels = {'open': 'Open', 'progress': 'In Progress', 'closed': 'Closed'} %}{% if value %}<span class="pill pill-{{ value }}">{{ labels.get(value, value|capitalize) }}</span>{% else %}<span class="pill pill-unset">Not set</span>{% endif %}{% endmacro %}
 
 {% macro options(values, selected, labels={}) %}
 {% for value in values %}<option value="{{ value }}" {% if value == selected %}selected{% endif %}>{{ labels.get(value, value|capitalize if value.islower() else value) }}</option>{% endfor %}
 {% endmacro %}
 
+{% macro avatar(user, size='') %}{% if user %}<span class="avatar av-{{ user.username|avatar_tone }} {{ size }}" title="{{ user.username }}" aria-hidden="true">{{ user.username[:2]|upper }}</span>{% else %}<span class="avatar av-none {{ size }}" aria-hidden="true"></span>{% endif %}{% endmacro %}
+
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+{%- if name == 'dashboard' %}<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+{%- elif name == 'table' %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>
+{%- elif name == 'kanban' %}<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>
+{%- elif name == 'users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18 14.8c2.2.6 3.5 2.2 3.5 5.2"/>
+{%- elif name == 'review' %}<path d="M9 12l2.5 2.5L16 10"/><circle cx="12" cy="12" r="9"/>
+{%- elif name == 'download' %}<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>
+{%- elif name == 'search' %}<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>
+{%- elif name == 'chevron' %}<path d="M6 9l6 6 6-6"/>
+{%- elif name == 'logout' %}<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 8l-4 4 4 4M6 12h10"/>
+{%- elif name == 'bug' %}<path d="M9 9a3 3 0 016 0M8 9h8v6a4 4 0 01-8 0V9zM4 12h4M16 12h4M5 6l3 2M19 6l-3 2M5 19l3-2M19 19l-3-2"/>
+{%- endif %}</svg>{% endmacro %}
+
+{# One row of a bug list. `editable` turns the status cell into a menu (developers and admins). #}
+{% macro bug_row(bug, editable=False, transitions={}) %}
+{% set labels = {'open': 'Open', 'progress': 'In Progress', 'closed': 'Closed'} %}
+<tr data-href="{{ url_for('web.bug_detail', bug_id=bug.id) }}">
+    <td class="cell-title"><a href="{{ url_for('web.bug_detail', bug_id=bug.id) }}">{{ bug.title }}</a><span class="bug-id">#{{ bug.id }}</span></td>
+    <td class="cell-owner">{{ avatar(bug.assignee) }}<span>{{ bug.assignee.username if bug.assignee else 'Unassigned' }}</span></td>
+    {% if editable %}
+    <td class="cell-fill pill-{{ bug.status }}"><select class="cell-select" data-move-url="{{ url_for('web.move_bug', bug_id=bug.id) }}" data-current="{{ bug.status }}" aria-label="Status of bug #{{ bug.id }}">
+        <option value="{{ bug.status }}" selected>{{ labels[bug.status] }}</option>
+        {% for next in transitions[bug.status]|sort %}<option value="{{ next }}">{{ labels[next] }}</option>{% endfor %}
+    </select></td>
+    {% else %}
+    <td class="cell-fill pill-{{ bug.status }}">{{ labels[bug.status] }}</td>
+    {% endif %}
+    <td class="cell-fill {{ 'pill-' ~ bug.severity if bug.severity else 'pill-unset' }}">{{ bug.severity|capitalize if bug.severity else 'Not set' }}</td>
+    <td class="cell-category">{{ bug.category or '—' }}</td>
+    <td class="cell-date">{{ bug.created_at.strftime('%d %b %Y') }}</td>
+</tr>
+{% endmacro %}
+
+{% macro table_head() %}
+<thead><tr><th class="cell-title">Bug</th><th>Owner</th><th>Status</th><th>Severity</th><th>Category</th><th>Reported</th></tr></thead>
+{% endmacro %}
+
+{# A compact read-only list, used on the dashboard. #}
 {% macro issue_table(items) %}
 <div class="table-scroll">
-<table>
-    <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Severity</th><th>Status</th><th>Assigned To</th><th>Reported</th></tr></thead>
-    <tbody>
-    {% for bug in items %}
-        <tr data-href="{{ url_for('web.bug_detail', bug_id=bug.id) }}">
-            <td>#{{ bug.id }}</td>
-            <td><a href="{{ url_for('web.bug_detail', bug_id=bug.id) }}">{{ bug.title }}</a></td>
-            <td>{{ bug.category or '—' }}</td>
-            <td>{{ badge(bug.severity) }}</td>
-            <td>{{ badge(bug.status) }}</td>
-            <td>{{ bug.assignee.username if bug.assignee else 'Unassigned' }}</td>
-            <td>{{ bug.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
+<table class="board-table">
+    {{ table_head() }}
+    <tbody>{% for bug in items %}{{ bug_row(bug) }}{% endfor %}</tbody>
 </table>
 </div>
 {% endmacro %}
