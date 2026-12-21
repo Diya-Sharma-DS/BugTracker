@@ -1,192 +1,171 @@
-<!DOCTYPE html>
+{% from "macros.html" import icon %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bug Tracker - Find it. Triage it. Fix it.</title>
-    <meta name="description" content="A bug tracker with ML-assisted triage, duplicate detection and role-based access. Report, assign and resolve issues in one place.">
+    <title>Bug Tracker: track every bug from found to fixed</title>
+    <meta name="description" content="A bug tracker with Table, Kanban and Calendar views, due dates, ML-assisted triage and duplicate detection. People always have the final say.">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/inter-display-800.woff') }}" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
 </head>
 <body class="landing">
+<a class="skip" href="#main">Skip to content</a>
+<div class="ribbon" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <header class="topbar">
     <div class="wrap topbar-inner">
-        <a class="brand" href="{{ url_for('web.landing') }}"><span class="brand-mark" aria-hidden="true">🐞</span> Bug Tracker</a>
+        <a class="brand" href="{{ url_for('web.landing') }}"><span class="brand-mark">{{ icon('bug') }}</span><span>Bug Tracker</span></a>
         <nav class="topnav" aria-label="Main">
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
+            <a href="#views">Views</a>
             <a href="#triage">Smart triage</a>
+            <a href="#features">Features</a>
         </nav>
         <div class="topbar-cta">
-            <a class="btn btn-ghost" href="{{ url_for('web.login') }}">Log in</a>
-            {% if config.ALLOW_REGISTRATION %}
-            <a class="btn btn-primary" href="{{ url_for('web.register') }}">Get started</a>
-            {% endif %}
+            <a class="btn btn-quiet" href="{{ url_for('web.login') }}">Log in</a>
+            {% if config.ALLOW_REGISTRATION %}<a class="btn btn-primary" href="{{ url_for('web.register') }}">Get started</a>{% endif %}
         </div>
     </div>
 </header>
 
-<main>
-    <!-- HERO -->
+<main id="main">
     <section class="hero">
         <div class="wrap hero-grid">
             <div class="hero-copy">
-                <p class="pill">✨ ML-assisted triage · Role-based access · REST API</p>
-                <h1>Find it. <span class="grad">Triage it.</span> Fix it.</h1>
-                <p class="lead">One place to report, prioritise and resolve bugs. Smart suggestions
-                    sort the pile for you, and your team always has the final say.</p>
+                <h1>Track every bug from found to fixed.</h1>
+                <p class="lead">Report a bug and the model suggests a category and flags likely duplicates. Your team decides, assigns an owner, sets a due date, and watches it move across the board.</p>
+                <ol class="flow" aria-label="The life of a bug">
+                    <li class="flow-open">Open</li>
+                    <li class="flow-progress">In progress</li>
+                    <li class="flow-closed">Closed</li>
+                </ol>
                 <div class="hero-cta">
-                    {% if config.ALLOW_REGISTRATION %}
-                    <a class="btn btn-primary btn-lg" href="{{ url_for('web.register') }}">Get started <span aria-hidden="true">→</span></a>
-                    {% endif %}
-                    <a class="btn btn-outline btn-lg" href="{{ url_for('web.login') }}">Log in</a>
+                    {% if config.ALLOW_REGISTRATION %}<a class="btn btn-primary btn-lg" href="{{ url_for('web.register') }}">Get started</a>{% endif %}
+                    <a class="btn btn-secondary btn-lg" href="{{ url_for('web.login') }}">Log in</a>
                 </div>
-                <p class="fine">Create an account in under a minute.</p>
+                {% if config.ALLOW_REGISTRATION %}<p class="fine">Create an account in under a minute.</p>{% endif %}
             </div>
-
-            <!-- Product mock-up (decorative, built in CSS) -->
-            <div class="mock-wrap" role="img" aria-label="Illustration of the Bug Tracker board with open, in progress and closed columns and a triage suggestion">
-                <div class="mock" aria-hidden="true">
-                    <div class="mock-bar"><i></i><i></i><i></i><span>bugtracker / board</span></div>
-                    <div class="mock-body">
-                        <div class="col">
-                            <h4>Open <b>3</b></h4>
-                            <div class="ticket"><span class="chip sev-high">High</span><p>Login page shows nothing in Firefox</p><small>UI</small></div>
-                            <div class="ticket"><span class="chip sev-med">Medium</span><p>CSV export drops accents</p><small>Backend</small></div>
-                            <div class="ticket"><span class="chip sev-low">Low</span><p>Typo on settings page</p><small>UI</small></div>
-                        </div>
-                        <div class="col">
-                            <h4>In progress <b>2</b></h4>
-                            <div class="ticket"><span class="chip sev-high">High</span><p>Slow search on large projects</p><small>Performance</small></div>
-                            <div class="ticket"><span class="chip sev-med">Medium</span><p>Attachment upload times out</p><small>Backend</small></div>
-                        </div>
-                        <div class="col">
-                            <h4>Closed <b>1</b></h4>
-                            <div class="ticket done"><span class="chip sev-low">Low</span><p>Wrong colour on status badge</p><small>UI</small></div>
-                        </div>
+            <figure class="hero-shot">
+                <div class="stack">
+                    <span class="layer"></span>
+                    <div class="frame">
+                        <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <img class="shot-wide" src="{{ url_for('static', filename='landing/dashboard.webp') }}" width="2160" height="1350" fetchpriority="high"
+                             alt="The dashboard of a sample project: 18 bugs, a status chart, severity and category bars, and a list of overdue and due-soon bugs.">
                     </div>
                 </div>
-                <div class="float-card float-triage" aria-hidden="true">
-                    <p class="float-title">🤖 Triage suggestion</p>
-                    <p>Category <strong>UI</strong> · Severity <strong>High</strong></p>
-                    <div class="meter"><span style="width: 82%"></span></div>
-                    <p class="float-foot"><span class="mini ok">Accept</span> <span class="mini">Override</span></p>
+            </figure>
+        </div>
+    </section>
+
+    <section id="views" class="section section-white">
+        <div class="wrap views">
+            <input type="radio" name="view" id="v-table" checked>
+            <input type="radio" name="view" id="v-kanban">
+            <input type="radio" name="view" id="v-calendar">
+            <div class="view-head">
+                <div>
+                    <h2>One board, three ways to look at it</h2>
+                    <p class="sub">Switch between a table, a Kanban board and a calendar. They all show the same bugs.</p>
                 </div>
-                <div class="float-card float-dupe" aria-hidden="true">
-                    <p class="float-title">🔎 Possible duplicate</p>
-                    <p>“Login screen is blank on Firefox”</p>
+                <div class="view-tabs" role="group" aria-label="Choose a view">
+                    <label for="v-table">{{ icon('table') }}Table</label>
+                    <label for="v-kanban">{{ icon('kanban') }}Kanban</label>
+                    <label for="v-calendar">{{ icon('calendar') }}Calendar</label>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- BUILT WITH -->
-    <section class="strip" aria-label="Built with">
-        <div class="wrap strip-inner">
-            <span>Built with</span>
-            <b>Flask</b><b>PostgreSQL</b><b>pgvector</b><b>scikit-learn</b><b>REST API</b><b>Docker</b>
-        </div>
-    </section>
-
-    <!-- FEATURES -->
-    <section id="features" class="section">
-        <div class="wrap">
-            <h2 class="section-title">Everything your team needs to squash bugs</h2>
-            <p class="section-sub">Simple enough for a weekend project, solid enough for a real team.</p>
-            <div class="grid">
-                <article class="feature">
-                    <div class="icon c1" aria-hidden="true">📝</div>
-                    <h3>Report in seconds</h3>
-                    <p>Describe the problem, attach logs or screenshots, and leave comments as the fix takes shape.</p>
-                </article>
-                <article class="feature">
-                    <div class="icon c2" aria-hidden="true">🧠</div>
-                    <h3>Smart triage</h3>
-                    <p>A model suggests a category and severity for every new report, so nothing sits unlabelled.</p>
-                </article>
-                <article class="feature">
-                    <div class="icon c3" aria-hidden="true">🔎</div>
-                    <h3>Duplicate detection</h3>
-                    <p>Similar reports are surfaced as you work. Nothing is closed until a person confirms it.</p>
-                </article>
-                <article class="feature">
-                    <div class="icon c4" aria-hidden="true">👥</div>
-                    <h3>Assign and track</h3>
-                    <p>Give every bug an owner, move it from open to in progress to closed, and see it all on a dashboard.</p>
-                </article>
-                <article class="feature">
-                    <div class="icon c5" aria-hidden="true">🔐</div>
-                    <h3>Roles that make sense</h3>
-                    <p>Reporters, developers and admins each get the right level of access, with sessions and tokens secured.</p>
-                </article>
-                <article class="feature">
-                    <div class="icon c6" aria-hidden="true">📤</div>
-                    <h3>Export and integrate</h3>
-                    <p>Download everything as CSV, or connect your own tools through the token-based REST API.</p>
-                </article>
+            <div class="view-panes">
+                <figure class="pane pane-table">
+                    <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <img src="{{ url_for('static', filename='landing/table.webp') }}" width="2160" height="1350" alt="The table view: bugs grouped by status, with coloured status and severity cells, an owner, and a due date with an Overdue flag."></div>
+                    <figcaption><strong>Table.</strong> Bugs are grouped by status with coloured status and severity cells. Developers change a status or a due date right in the row.</figcaption>
+                </figure>
+                <figure class="pane pane-kanban">
+                    <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <img src="{{ url_for('static', filename='landing/kanban.webp') }}" width="2160" height="1350" loading="lazy" alt="The Kanban view: cards in Open, In Progress and Closed columns, each showing severity, category, due date and owner."></div>
+                    <figcaption><strong>Kanban.</strong> Drag a card to the next column. The same rules apply as on the detail page, so a closed bug can't jump straight to in progress.</figcaption>
+                </figure>
+                <figure class="pane pane-calendar">
+                    <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <img src="{{ url_for('static', filename='landing/calendar.webp') }}" width="2160" height="1350" loading="lazy" alt="The calendar view for December: bugs placed on their due day, with a list of bugs that have no due date beside it."></div>
+                    <figcaption><strong>Calendar.</strong> Bugs sit on their due day. Drag one to reschedule it, and anything past due is flagged. Bugs without a date wait in a list beside the month.</figcaption>
+                </figure>
             </div>
+            <p class="fine center">Screenshots show a sample project.</p>
         </div>
     </section>
 
-    <!-- HOW IT WORKS -->
-    <section id="how" class="section alt">
-        <div class="wrap">
-            <h2 class="section-title">From “it’s broken” to “it’s fixed”</h2>
-            <p class="section-sub">Three steps, no training required.</p>
-            <ol class="steps">
-                <li>
-                    <span class="num">1</span>
-                    <h3>Report</h3>
-                    <p>Anyone on the team files a bug and leaves category and severity blank if they’re unsure.</p>
-                </li>
-                <li>
-                    <span class="num">2</span>
-                    <h3>Triage</h3>
-                    <p>The model suggests labels and flags likely duplicates. A developer accepts or overrides.</p>
-                </li>
-                <li>
-                    <span class="num">3</span>
-                    <h3>Resolve</h3>
-                    <p>Assign an owner, discuss in comments, and close it out when it’s done.</p>
-                </li>
-            </ol>
-        </div>
-    </section>
-
-    <!-- TRIAGE SPOTLIGHT -->
     <section id="triage" class="section">
-        <div class="wrap spotlight">
-            <div>
-                <p class="eyebrow">Assistive, not autonomous</p>
-                <h2 class="section-title left">AI that helps. People that decide.</h2>
-                <p class="section-sub left">The triage model speeds up the boring part and stays out of the way when it matters.</p>
-                <ul class="checks">
-                    <li>A value chosen by a person is never overwritten.</li>
-                    <li>The model never assigns <em>critical</em>. Possible criticals are queued for a human.</li>
-                    <li>Duplicates are suggestions only. Nothing is closed without confirmation.</li>
-                    <li>If a model fails, the bug report is still saved.</li>
+        <div class="wrap split">
+            <div class="split-copy">
+                <h2>A model that suggests. People who decide.</h2>
+                <p class="sub">Leave category and severity blank and the triage model fills in a suggestion, with its confidence next to it. It also looks for reports that sound like an existing bug.</p>
+                <ul class="points">
+                    <li>{{ icon('check') }}<span><strong>A person's choice is never overwritten.</strong> What a developer sets stays set.</span></li>
+                    <li>{{ icon('check') }}<span><strong>The model never assigns critical.</strong> Possible criticals are queued for a person to review.</span></li>
+                    <li>{{ icon('check') }}<span><strong>Duplicates are only suggestions.</strong> Nothing is closed without a person confirming it.</span></li>
+                    <li>{{ icon('check') }}<span><strong>If the model fails, the bug is still saved.</strong> Triage never blocks a report.</span></li>
                 </ul>
             </div>
-            <div class="panel" aria-hidden="true">
-                <p class="panel-label">New report</p>
-                <p class="panel-title">“Firefox login page shows nothing”</p>
-                <div class="panel-row"><span>Category</span><span class="chip sev-info">UI · 91%</span></div>
-                <div class="panel-row"><span>Severity</span><span class="chip sev-high">High · suggested</span></div>
-                <div class="panel-row"><span>Duplicate?</span><span class="chip sev-med">1 similar issue</span></div>
-                <div class="panel-actions"><span class="mini ok">Accept</span><span class="mini">Override</span></div>
-            </div>
+            <figure class="triage-shot">
+                <div class="stack stack-small">
+                    <span class="layer"></span>
+                    <div class="frame frame-plain">
+                        <img src="{{ url_for('static', filename='landing/triage.webp') }}" width="534" height="1372" loading="lazy"
+                             alt="A bug's side panel showing its details and due date, a triage suggestion of category UI at 93% and severity High at 71% waiting for review, and a possible duplicate with an 86% match.">
+                    </div>
+                </div>
+            </figure>
         </div>
     </section>
 
-    <!-- FINAL CTA -->
+    <section id="features" class="section section-white">
+        <div class="wrap">
+            <h2>Everything around the bug, too</h2>
+            <p class="sub">The parts a team needs once the list gets long.</p>
+            <ul class="features">
+                <li>
+                    <span class="tile tile-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 010 5.6M18 14.8c1.7.7 3 2.4 3 5.2"/></svg></span>
+                    <h3>Roles that make sense</h3>
+                    <p>Reporters file and comment. Developers triage, assign and set due dates. Admins manage the users.</p>
+                </li>
+                <li>
+                    <span class="tile tile-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                    <h3>Due dates and overdue flags</h3>
+                    <p>Anything past due and not closed is flagged, and the dashboard lists what is late or due this week.</p>
+                </li>
+                <li>
+                    <span class="tile tile-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-8 8a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7L9.5 17.2a1.7 1.7 0 01-2.4-2.4l7.7-7.7"/></svg></span>
+                    <h3>Comments and attachments</h3>
+                    <p>Discuss the fix on the bug itself, and attach the log or screenshot that shows the problem.</p>
+                </li>
+                <li>
+                    <span class="tile tile-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg></span>
+                    <h3>Export to CSV</h3>
+                    <p>Download every bug, with owner and due date, for a report or a spreadsheet.</p>
+                </li>
+                <li>
+                    <span class="tile tile-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>
+                    <h3>A token-based REST API</h3>
+                    <p>Connect your own tools. Filter by status, owner or overdue.</p>
+                    <pre class="code" aria-label="Example request"><code>GET /api/v1/issues?overdue=true</code></pre>
+                </li>
+                <li>
+                    <span class="tile tile-ink"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.4-3.1 7.9-7.5 9.5-4.4-1.6-7.5-5.1-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></span>
+                    <h3>Built to be run safely</h3>
+                    <p>Rate-limited sign-in, CSRF protection and a strict content security policy, with Prometheus metrics for monitoring.</p>
+                </li>
+            </ul>
+        </div>
+    </section>
+
     <section class="cta">
         <div class="wrap cta-inner">
-            <h2>Ready to tame your bug list?</h2>
-            <p>Create an account and file your first bug in a minute.</p>
-            <div class="hero-cta center">
-                {% if config.ALLOW_REGISTRATION %}
-                <a class="btn btn-light btn-lg" href="{{ url_for('web.register') }}">Get started <span aria-hidden="true">→</span></a>
-                {% endif %}
+            <div>
+                <h2>File your first bug in a minute.</h2>
+                <p>Report it, let the model take a first look, and move it across the board.</p>
+            </div>
+            <div class="cta-buttons">
+                {% if config.ALLOW_REGISTRATION %}<a class="btn btn-light btn-lg" href="{{ url_for('web.register') }}">Get started</a>{% endif %}
                 <a class="btn btn-outline-light btn-lg" href="{{ url_for('web.login') }}">Log in</a>
             </div>
         </div>
@@ -194,13 +173,12 @@
 </main>
 
 <footer class="footer">
+    <div class="ribbon" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap footer-inner">
-        <span>🐞 Bug Tracker · © 2026</span>
-        <span>
-            <a href="https://github.com/Diya-Sharma-DS/BugTracker" rel="noopener">Source on GitHub</a>
-        </span>
+        <span class="brand brand-small"><span class="brand-mark">{{ icon('bug') }}</span><span>Bug Tracker</span></span>
+        <span class="footer-note">Built with Flask, PostgreSQL, pgvector and scikit-learn.</span>
+        <a href="https://github.com/Diya-Sharma-DS/BugTracker" rel="noopener">Source on GitHub</a>
     </div>
 </footer>
-
 </body>
 </html>

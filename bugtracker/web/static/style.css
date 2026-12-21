@@ -178,7 +178,7 @@ button:hover, a.button:hover { background: var(--brand-dark); color: #fff; }
 .group.collapsed .group-body { display: none; }
 
 .table-scroll { overflow-x: auto; }
-.board-table { width: 100%; min-width: 1040px; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.board-table { width: 100%; min-width: 1110px; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .group .board-table { border-left: 6px solid var(--accent); }
 .board-table th { text-align: left; font-weight: 600; font-size: 13px; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .board-table td { padding: 0 12px; height: 40px; border-bottom: 1px solid var(--line); }
@@ -189,7 +189,7 @@ button:hover, a.button:hover { background: var(--brand-dark); color: #fff; }
 .board-table th:nth-child(2) { width: 160px; }
 .board-table th:nth-child(3), .board-table th:nth-child(4) { width: 132px; }
 .board-table th:nth-child(5) { width: 124px; }
-.board-table th:nth-child(6) { width: 200px; }
+.board-table th:nth-child(6) { width: 244px; }
 .board-table th:nth-child(7) { width: 118px; }
 .cell-title a { color: var(--ink); text-decoration: none; font-weight: 500; }
 .cell-title a:hover { color: var(--brand-dark); text-decoration: underline; }
@@ -358,9 +358,12 @@ a.kpi:hover { border-color: var(--line-strong); box-shadow: 0 4px 14px rgba(27, 
 .cell-due { white-space: nowrap; color: var(--muted); }
 .cell-due.due-overdue { color: #b3203a; font-weight: 600; }
 .cell-due.due-today { color: var(--ink); font-weight: 600; }
-.due-input { width: 142px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
-.due-input:hover { border-color: var(--line-strong); background: var(--surface); }
-.due-input:disabled { cursor: progress; opacity: 0.6; }
+input.due-input { width: 142px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+input.due-input:hover { border-color: var(--line-strong); background: var(--surface); }
+input.due-input.is-empty { color: #a3abbc; }
+input.due-input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.35; }
+input.due-input:hover::-webkit-calendar-picker-indicator, input.due-input:focus::-webkit-calendar-picker-indicator { opacity: 0.85; }
+input.due-input:disabled { cursor: progress; opacity: 0.6; }
 .due-flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; background: #fdecef; color: #b3203a; }
 .due-today .due-flag { background: #fff1d6; color: #8a5200; }
 .due-chip.due-overdue { background: #fdecef; color: #b3203a; font-weight: 600; }

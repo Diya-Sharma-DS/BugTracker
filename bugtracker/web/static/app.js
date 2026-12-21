@@ -95,6 +95,7 @@ document.addEventListener("change", async (event) => {
   // The due date cell in the table view.
   if (target.matches("input[data-schedule-url]")) {
     if (target.value === target.dataset.previous) return;
+    target.classList.toggle("is-empty", !target.value);
     target.disabled = true;
     const result = await scheduleBug(target.dataset.scheduleUrl, target.value);
     if (result.ok) {

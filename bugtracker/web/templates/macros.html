@@ -36,7 +36,7 @@
 {% macro due_cell(bug, editable=False) %}
 {% set state = bug.due_state %}{% set iso = bug.due_date.isoformat() if bug.due_date else '' %}
 <td class="cell-due due-{{ state or 'none' }}">
-    {% if editable %}<input type="date" class="due-input" value="{{ iso }}" data-previous="{{ iso }}" min="2000-01-01" max="2100-12-31" data-schedule-url="{{ url_for('web.schedule_bug', bug_id=bug.id) }}" aria-label="Due date of bug #{{ bug.id }}">
+    {% if editable %}<input type="date" class="due-input{% if not iso %} is-empty{% endif %}" value="{{ iso }}" data-previous="{{ iso }}" min="2000-01-01" max="2100-12-31" data-schedule-url="{{ url_for('web.schedule_bug', bug_id=bug.id) }}" aria-label="Due date of bug #{{ bug.id }}">
     {% elif bug.due_date %}{{ bug.due_date.strftime('%d %b %Y') }}
     {% else %}—{% endif %}
     {{ due_flag(bug) }}
