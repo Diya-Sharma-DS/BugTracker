@@ -164,7 +164,11 @@ def landing():
 def dashboard():
     recent = issues.list_issues(IssueQuery(per_page=5)).items
     return render_template(
-        "dashboard.html", title="Dashboard", stats=issues.stats(), recent_bugs=recent
+        "dashboard.html",
+        title="Dashboard",
+        stats=issues.stats(),
+        recent_bugs=recent,
+        due_soon=issues.due_soon(),
     )
 
 
@@ -195,7 +199,7 @@ def _attach(issue, file):
 
 
 def _calendar_context(args: dict) -> dict:
-    """What the calendar view needs: a month of days, the bugs due in it, and the unscheduled."""
+    """What the calendar view needs: a month of days, its bugs, and the unscheduled bugs."""
     today = utcnow().date()
     month = schedule.parse_month(request.args.get("month"), today)
     weeks = schedule.month_grid(month)
@@ -323,7 +327,8 @@ def move_bug(bug_id):
 @login_required("developer", "admin")
 def set_due_date(bug_id):
     """The detail page's form. An empty date removes the due date."""
-    return _update(bug_id, {"due_date": request.form.get("due_date") or None}, "Due date updated")
+    due = request.form.get("due_date") or None
+    return _update(bug_id, {"due_date": due}, "Due date updated")
 
 
 @web.post("/bug/<int:bug_id>/schedule")
@@ -341,7 +346,8 @@ def schedule_bug(bug_id):
     except AppError as error:
         return jsonify(ok=False, message=error.message), error.status
     if bug.due_date is None:
-        return jsonify(ok=True, due_date=None, message=f"Bug #{bug.id} no longer has a due date")
+        message = f"Bug #{bug.id} no longer has a due date"
+        return jsonify(ok=True, due_date=None, message=message)
     return jsonify(
         ok=True,
         due_date=bug.due_date.isoformat(),

@@ -52,7 +52,8 @@ def test_bad_due_dates_are_rejected(client, auth, make_issue, value):
 def test_overdue_means_past_due_and_not_closed(client, auth, make_issue):
     issue = make_issue()
     assert patch(client, auth, issue["id"], due_date=day(-1)).json["overdue"] is True
-    assert patch(client, auth, issue["id"], due_date=day(0)).json["overdue"] is False  # due today
+    due_today = patch(client, auth, issue["id"], due_date=day(0))
+    assert due_today.json["overdue"] is False
     patch(client, auth, issue["id"], due_date=day(-3))
     closed = patch(client, auth, issue["id"], status="closed")
     assert closed.json["due_date"] == day(-3) and closed.json["overdue"] is False
@@ -157,7 +158,7 @@ def test_the_overdue_filter_and_shortcuts(client, accounts, make_issue):
     client.post("/bug/2/schedule", data={"due_date": day(1)})
     page = client.get("/bugs?overdue=true").text
     assert "Late bug that is overdue" in page and "Early bug that is fine" not in page
-    assert "/bugs?overdue=true" in client.get("/dashboard").text  # the card and the sidebar link
+    assert "/bugs?overdue=true" in client.get("/dashboard").text  # the card and sidebar link
 
 
 def test_calendar_places_bugs_on_their_due_day(client, accounts, make_issue):
@@ -167,7 +168,8 @@ def test_calendar_places_bugs_on_their_due_day(client, accounts, make_issue):
     client.post("/bug/1/schedule", data={"due_date": day(0)})
     page = client.get("/bugs?view=calendar").text
     list_start = page.index('class="cal-unscheduled"')
-    assert page.index(f'data-drop-date="{day(0)}"') < page.index("Scheduled for today") < list_start
+    cell = page.index(f'data-drop-date="{day(0)}"')
+    assert cell < page.index("Scheduled for today") < list_start
     waiting = page[list_start:]
     assert "Not scheduled yet" in waiting and "Scheduled for today" not in waiting
     assert utcnow().strftime("%B %Y") in page

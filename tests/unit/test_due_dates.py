@@ -27,7 +27,9 @@ def test_other_fields_still_cannot_be_null():
 
 
 def test_the_list_accepts_due_date_filters_and_sorting():
-    query = IssueQuery(overdue="true", unscheduled="false", due_from="2026-12-01", sort="-due_date")
+    query = IssueQuery(
+        overdue="true", unscheduled="false", due_from="2026-12-01", sort="-due_date"
+    )
     assert query.overdue is True and query.unscheduled is False
     assert query.due_from == date(2026, 12, 1) and query.due_to is None
     with pytest.raises(ValidationError):

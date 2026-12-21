@@ -1,56 +1,64 @@
-{% extends "base.html" %}{% from "macros.html" import issue_table, icon %}
+{% extends "base.html" %}{% from "macros.html" import icon, kpi, bug_item %}
 {% block content %}
 {% set staff = can.is_staff(current_user) %}
 {% set colors = {'UI': '#2f6fe0', 'Backend': '#d9480f', 'Performance': '#c27a00', 'Security': '#8a4fbf', 'Database': '#0f8f7a', 'API': '#3d5a80', 'Other': '#6b7a90'} %}
+{% set total = [stats.total, 1]|max %}
 {% set category_peak = [stats.by_category.values()|max, 1]|max %}
 {% set severity_peak = [stats.by_severity.values()|max, 1]|max %}
-{% set total = [stats.total, 1]|max %}
-<div class="page-head">
+{% set open_end = (stats.by_status.open * 100 / total)|round(2) %}
+{% set progress_end = (open_end + stats.by_status.progress * 100 / total)|round(2) %}
+<div class="page-head dash-head">
     <div>
-        <h1>Dashboard</h1>
-        <p class="muted">{{ stats.total }} {{ 'bug' if stats.total == 1 else 'bugs' }} across the workspace</p>
+        <h1>Hello, {{ current_user.username }}</h1>
+        <p class="muted">
+            {%- if not stats.total %}No bugs yet. Report the first one to get started.
+            {%- else %}{{ stats.total }} {{ 'bug' if stats.total == 1 else 'bugs' }} across the workspace
+            {%- if stats.overdue %}, {{ stats.overdue }} overdue{% endif %}
+            {%- if staff and stats.needs_review %}, {{ stats.needs_review }} awaiting triage review{% endif %}.{% endif -%}
+        </p>
     </div>
     {% if staff %}<a class="button button-quiet" href="{{ url_for('web.export_csv') }}">{{ icon('download') }}<span>Export to CSV</span></a>{% endif %}
 </div>
 
-<div class="stats">
-    <a class="stat-card" href="{{ url_for('web.all_bugs') }}"><div class="stat-number">{{ stats.total }}</div><div class="stat-label">Total Bugs</div></a>
-    <a class="stat-card stat-open" href="{{ url_for('web.all_bugs', status='open') }}"><div class="stat-number">{{ stats.by_status.open }}</div><div class="stat-label">Open Bugs</div></a>
-    <a class="stat-card stat-progress" href="{{ url_for('web.all_bugs', status='progress') }}"><div class="stat-number">{{ stats.by_status.progress }}</div><div class="stat-label">In Progress</div></a>
-    <a class="stat-card stat-closed" href="{{ url_for('web.all_bugs', status='closed') }}"><div class="stat-number">{{ stats.by_status.closed }}</div><div class="stat-label">Closed</div></a>
-    <a class="stat-card stat-overdue" href="{{ url_for('web.all_bugs', overdue='true') }}"><div class="stat-number">{{ stats.overdue }}</div><div class="stat-label">Overdue</div></a>
-    {% if staff %}<a class="stat-card stat-review" href="{{ url_for('web.all_bugs', needs_review='true') }}">{% else %}<div class="stat-card stat-review">{% endif %}<div class="stat-number">{{ stats.needs_review }}</div><div class="stat-label">Awaiting triage review</div>{% if staff %}</a>{% else %}</div>{% endif %}
+<div class="kpis">
+    {{ kpi(url_for('web.all_bugs'), 'total', 'table', stats.total, 'Total bugs') }}
+    {{ kpi(url_for('web.all_bugs', status='open'), 'open', 'alert', stats.by_status.open, 'Open') }}
+    {{ kpi(url_for('web.all_bugs', status='progress'), 'progress', 'progress', stats.by_status.progress, 'In progress') }}
+    {{ kpi(url_for('web.all_bugs', status='closed'), 'closed', 'check', stats.by_status.closed, 'Closed') }}
+    {{ kpi(url_for('web.all_bugs', overdue='true'), 'overdue', 'clock', stats.overdue, 'Overdue') }}
+    {{ kpi(url_for('web.all_bugs', needs_review='true') if staff else None, 'review', 'review', stats.needs_review, 'Awaiting review') }}
 </div>
 
-<div class="panels">
-    <section class="panel">
-        <h2>Status</h2>
-        <div class="spread spread-tall" aria-hidden="true">
-            {% for status, label in [('open', 'Open'), ('progress', 'In Progress'), ('closed', 'Closed')] %}
-            {% if stats.by_status[status] %}<span class="seg pill-{{ status }}" style="width: {{ (stats.by_status[status] * 100 / total)|round(1) }}%"></span>{% endif %}
-            {% endfor %}
+<div class="dash-grid">
+    <section class="widget widget-status span-4">
+        <div class="widget-head"><h2>Status</h2></div>
+        <div class="status-body">
+            <div class="donut" role="img" aria-label="Open {{ stats.by_status.open }}, In Progress {{ stats.by_status.progress }}, Closed {{ stats.by_status.closed }}"
+                {% if stats.total %}style="background: conic-gradient(var(--open) 0 {{ open_end }}%, var(--progress) {{ open_end }}% {{ progress_end }}%, var(--closed) {{ progress_end }}% 100%)"{% endif %}>
+                <div class="donut-center"><strong>{{ stats.total }}</strong><span>{{ 'bug' if stats.total == 1 else 'bugs' }}</span></div>
+            </div>
+            <ul class="legend">
+                {% for status, label in [('open', 'Open'), ('progress', 'In Progress'), ('closed', 'Closed')] %}
+                <li><span class="swatch pill-{{ status }}"></span>{{ label }}<strong>{{ stats.by_status[status] }}</strong><span class="legend-pct">{{ (stats.by_status[status] * 100 / total)|round|int }}%</span></li>
+                {% endfor %}
+            </ul>
         </div>
-        <ul class="legend">
-            {% for status, label in [('open', 'Open'), ('progress', 'In Progress'), ('closed', 'Closed')] %}
-            <li><span class="swatch pill-{{ status }}"></span>{{ label }}<strong>{{ stats.by_status[status] }}</strong></li>
-            {% endfor %}
-        </ul>
     </section>
-    <section class="panel">
-        <h2>Severity</h2>
+    <section class="widget span-4">
+        <div class="widget-head"><h2>Severity</h2></div>
         <ul class="bars">
             {% for severity in SEVERITIES|reverse %}
-            <li><span class="bar-label">{{ severity|capitalize }}</span>
+            <li><a class="bar-label" href="{{ url_for('web.all_bugs', severity=severity) }}">{{ severity|capitalize }}</a>
                 <span class="bar-track"><span class="bar-fill pill-{{ severity }}" style="width: {{ (stats.by_severity[severity] * 100 / severity_peak)|round(1) }}%"></span></span>
                 <span class="bar-value">{{ stats.by_severity[severity] }}</span></li>
             {% endfor %}
         </ul>
     </section>
-    <section class="panel">
-        <h2>Category</h2>
+    <section class="widget span-4">
+        <div class="widget-head"><h2>Category</h2></div>
         <ul class="bars">
             {% for category, color in colors.items() %}
-            <li><span class="bar-label">{{ category }}</span>
+            <li><a class="bar-label" href="{{ url_for('web.all_bugs', category=category) }}">{{ category }}</a>
                 <span class="bar-track"><span class="bar-fill" style="width: {{ (stats.by_category[category] * 100 / category_peak)|round(1) }}%; background: {{ color }}"></span></span>
                 <span class="bar-value">{{ stats.by_category[category] }}</span></li>
             {% endfor %}
@@ -58,8 +66,16 @@
     </section>
 </div>
 
-<section class="panel panel-wide">
-    <div class="row"><h2>Recent bugs</h2><a href="{{ url_for('web.all_bugs') }}">View all bugs</a></div>
-    {% if recent_bugs %}{{ issue_table(recent_bugs) }}{% else %}<p class="empty">No bugs reported yet. <a href="{{ url_for('web.report_bug') }}">Report the first one.</a></p>{% endif %}
-</section>
+<div class="dash-grid">
+    <section class="widget span-6" id="attention">
+        <div class="widget-head"><h2>Overdue and due soon</h2>{% if stats.overdue %}<a href="{{ url_for('web.all_bugs', overdue='true') }}">View overdue</a>{% endif %}</div>
+        {% if due_soon %}<ul class="bug-list">{% for bug in due_soon %}{{ bug_item(bug) }}{% endfor %}</ul>
+        {% else %}<p class="empty">Nothing is overdue or due in the next 7 days.</p>{% endif %}
+    </section>
+    <section class="widget span-6" id="recent">
+        <div class="widget-head"><h2>Recent bugs</h2><a href="{{ url_for('web.all_bugs') }}">View all bugs</a></div>
+        {% if recent_bugs %}<ul class="bug-list">{% for bug in recent_bugs %}{{ bug_item(bug) }}{% endfor %}</ul>
+        {% else %}<p class="empty">No bugs reported yet. <a href="{{ url_for('web.report_bug') }}">Report the first one.</a></p>{% endif %}
+    </section>
+</div>
 {% endblock %}

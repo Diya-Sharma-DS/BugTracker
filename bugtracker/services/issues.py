@@ -1,5 +1,6 @@
 import csv
 import io
+from datetime import timedelta
 
 from sqlalchemy import case, func, nulls_last, or_, select
 
@@ -160,6 +161,18 @@ def stats() -> dict:
     }
 
 
+def due_soon(days: int = 7, limit: int = 6) -> list[Issue]:
+    """Bugs that are overdue or due within `days`, soonest first. Closed bugs are left out."""
+    cutoff = utcnow().date() + timedelta(days=days)
+    statement = (
+        select(Issue)
+        .where(Issue.due_date <= cutoff, Issue.status != "closed")
+        .order_by(Issue.due_date.asc(), Issue.id.asc())
+        .limit(limit)
+    )
+    return list(db.session.scalars(statement).unique())
+
+
 def csv_safe(value) -> str:
     """Stop spreadsheet programs from executing a cell as a formula."""
     value = "" if value is None else str(value)
@@ -169,7 +182,9 @@ def csv_safe(value) -> str:
 def export_csv() -> str:
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["ID", "Title", "Category", "Severity", "Status", "Assigned To", "Date", "Due Date"])
+    writer.writerow(
+        ["ID", "Title", "Category", "Severity", "Status", "Assigned To", "Date", "Due Date"]
+    )
     for issue in db.session.scalars(select(Issue).order_by(Issue.id)).unique():
         writer.writerow(
             csv_safe(v)
