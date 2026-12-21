@@ -8,6 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     MINILM_DIR=/opt/minilm TRIAGE_MODEL_PATH=/app/models/triage.joblib
 WORKDIR /app
 COPY requirements.txt .
+# gunicorn is installed here and not listed in requirements.txt, so a Vercel build never sees it.
 RUN pip install --no-cache-dir -r requirements.txt gunicorn==23.0.0
 COPY --from=model /build/minilm /opt/minilm
 COPY bugtracker bugtracker

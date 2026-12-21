@@ -15,7 +15,7 @@ curl -X POST http://localhost:8000/api/v1/auth/login \
 | `GET /issues` | signed in | 200 |
 | `POST /issues` `{title,description,category?,severity?}` | signed in | 201 + `Location` |
 | `GET /issues/{id}` | signed in | 200 |
-| `PATCH /issues/{id}` `{title?,description?,category?,severity?,status?,assignee_id?}` | see roles | 200 |
+| `PATCH /issues/{id}` `{title?,description?,category?,severity?,status?,assignee_id?,due_date?}` | see roles | 200 |
 | `DELETE /issues/{id}` | admin | 204 |
 | `GET`, `POST /issues/{id}/comments` `{body}` | signed in | 200, 201 |
 | `DELETE /comments/{id}` | author, admin | 204 |
@@ -31,8 +31,13 @@ curl -X POST http://localhost:8000/api/v1/auth/login \
 | `GET /users/assignees` | developer, admin | 200 |
 
 **Listing:** `page`, `per_page` (max 100), `sort` (`created_at`, `updated_at`, `severity`,
-`status`, `title`; prefix `-` for descending), `status`, `category`, `severity`,
-`assignee_id`, `reporter_id`, `unassigned`, `needs_review`, `q` (text search).
+`status`, `title`, `due_date`; prefix `-` for descending), `status`, `category`, `severity`,
+`assignee_id`, `reporter_id`, `unassigned`, `needs_review`, `q` (text search), `overdue` (past due
+and not closed), `unscheduled` (no due date), `due_from` and `due_to` (ISO dates, inclusive).
+
+**Due dates:** `due_date` is an ISO date (`2026-12-31`, from 2000 to 2100) or `null` to remove it.
+Only developers and admins can set it. Every issue also reports `overdue`, which is true when the
+due date is in the past (UTC) and the issue is not closed. Bugs without a due date sort last.
 
 **Errors:** `{"error":{"code","message","request_id","details"?}}` with 400, 401, 403,
 404, 405, 409 (conflict), 413, 415, 422 (validation), 429 or 500.

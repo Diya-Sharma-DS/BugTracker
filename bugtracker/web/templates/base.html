@@ -12,17 +12,19 @@
 {% if current_user %}
 {% set endpoint = request.endpoint %}
 {% set view = request.args.get('view') %}
-{% set quick = request.args.get('reporter_id') or request.args.get('assigned') or request.args.get('needs_review') %}
+{% set quick = request.args.get('reporter_id') or request.args.get('assigned') or request.args.get('needs_review') or request.args.get('overdue') %}
 <aside class="sidebar">
     <a class="brand" href="{{ url_for('web.dashboard') }}"><span class="brand-mark">{{ icon('bug') }}</span><span>Bug Tracker</span></a>
     <a class="new-bug" href="{{ url_for('web.report_bug') }}">{{ icon('plus') }}<span>Report a bug</span></a>
     <nav aria-label="Main">
         <a href="{{ url_for('web.dashboard') }}" {% if endpoint == 'web.dashboard' %}aria-current="page"{% endif %}>{{ icon('dashboard') }}<span>Dashboard</span></a>
         <p class="nav-heading">Boards</p>
-        <a href="{{ url_for('web.all_bugs') }}" {% if endpoint == 'web.all_bugs' and view != 'kanban' and not quick %}aria-current="page"{% endif %}>{{ icon('table') }}<span>All bugs</span></a>
+        <a href="{{ url_for('web.all_bugs') }}" {% if endpoint == 'web.all_bugs' and view not in ('kanban', 'calendar') and not quick %}aria-current="page"{% endif %}>{{ icon('table') }}<span>All bugs</span></a>
         <a href="{{ url_for('web.all_bugs', view='kanban') }}" {% if endpoint == 'web.all_bugs' and view == 'kanban' and not quick %}aria-current="page"{% endif %}>{{ icon('kanban') }}<span>Kanban</span></a>
+        <a href="{{ url_for('web.all_bugs', view='calendar') }}" {% if endpoint == 'web.all_bugs' and view == 'calendar' and not quick %}aria-current="page"{% endif %}>{{ icon('calendar') }}<span>Calendar</span></a>
         <p class="nav-heading">My work</p>
         <a href="{{ url_for('web.all_bugs', reporter_id=current_user.id) }}" {% if request.args.get('reporter_id') %}aria-current="page"{% endif %}>{{ icon('user') }}<span>Reported by me</span></a>
+        <a href="{{ url_for('web.all_bugs', overdue='true') }}" {% if request.args.get('overdue') %}aria-current="page"{% endif %}>{{ icon('clock') }}<span>Overdue</span></a>
         {% if can.is_staff(current_user) %}
         <a href="{{ url_for('web.all_bugs', assigned=current_user.id) }}" {% if request.args.get('assigned') == current_user.id|string %}aria-current="page"{% endif %}>{{ icon('user') }}<span>Assigned to me</span></a>
         <a href="{{ url_for('web.all_bugs', needs_review='true') }}" {% if request.args.get('needs_review') %}aria-current="page"{% endif %}>{{ icon('review') }}<span>Awaiting review</span></a>
@@ -45,7 +47,7 @@
     <header class="topbar">
         <form method="get" action="{{ url_for('web.all_bugs') }}" class="searchbox" role="search">
             {{ icon('search') }}
-            {% if endpoint == 'web.all_bugs' and view == 'kanban' %}<input type="hidden" name="view" value="kanban">{% endif %}
+            {% if endpoint == 'web.all_bugs' and view in ('kanban', 'calendar') %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
             <input type="search" name="search" maxlength="200" placeholder="Search bugs" aria-label="Search bugs" value="{{ request.args.get('search', '') if endpoint == 'web.all_bugs' else '' }}">
         </form>
     </header>

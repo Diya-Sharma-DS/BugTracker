@@ -1,11 +1,12 @@
 """The relational data model (PostgreSQL + pgvector)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -80,6 +81,7 @@ class Issue(db.Model):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now()
     )
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    due_date: Mapped[date | None] = mapped_column(Date, index=True)
 
     reporter: Mapped[User] = relationship(foreign_keys=[reporter_id], lazy="joined")
     assignee: Mapped[User | None] = relationship(foreign_keys=[assignee_id], lazy="joined")
@@ -98,6 +100,25 @@ class Issue(db.Model):
         passive_deletes=True,
         order_by="DuplicateCandidate.score.desc()",
     )
+
+    @property
+    def due_state(self) -> str | None:
+        """None (no due date), "done" (closed), "overdue", "today" or "upcoming".
+
+        Days are counted in UTC, like every other timestamp in the app.
+        """
+        if self.due_date is None:
+            return None
+        if self.status == "closed":
+            return "done"
+        today = utcnow().date()
+        if self.due_date < today:
+            return "overdue"
+        return "today" if self.due_date == today else "upcoming"
+
+    @property
+    def is_overdue(self) -> bool:
+        return self.due_state == "overdue"
 
 
 class Comment(db.Model):

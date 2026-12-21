@@ -21,6 +21,8 @@ def issue_summary(issue) -> dict:
         "reporter": user_ref(issue.reporter),
         "assignee": user_ref(issue.assignee),
         "duplicate_of_id": issue.duplicate_of_id,
+        "due_date": issue.due_date.isoformat() if issue.due_date else None,
+        "overdue": issue.is_overdue,
         "created_at": issue.created_at.isoformat(),
         "updated_at": issue.updated_at.isoformat(),
     }

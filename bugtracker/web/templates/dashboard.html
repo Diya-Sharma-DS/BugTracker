@@ -18,6 +18,7 @@
     <a class="stat-card stat-open" href="{{ url_for('web.all_bugs', status='open') }}"><div class="stat-number">{{ stats.by_status.open }}</div><div class="stat-label">Open Bugs</div></a>
     <a class="stat-card stat-progress" href="{{ url_for('web.all_bugs', status='progress') }}"><div class="stat-number">{{ stats.by_status.progress }}</div><div class="stat-label">In Progress</div></a>
     <a class="stat-card stat-closed" href="{{ url_for('web.all_bugs', status='closed') }}"><div class="stat-number">{{ stats.by_status.closed }}</div><div class="stat-label">Closed</div></a>
+    <a class="stat-card stat-overdue" href="{{ url_for('web.all_bugs', overdue='true') }}"><div class="stat-number">{{ stats.overdue }}</div><div class="stat-label">Overdue</div></a>
     {% if staff %}<a class="stat-card stat-review" href="{{ url_for('web.all_bugs', needs_review='true') }}">{% else %}<div class="stat-card stat-review">{% endif %}<div class="stat-number">{{ stats.needs_review }}</div><div class="stat-label">Awaiting triage review</div>{% if staff %}</a>{% else %}</div>{% endif %}
 </div>
 

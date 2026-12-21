@@ -1,7 +1,7 @@
 import csv
 import io
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, func, nulls_last, or_, select
 
 from bugtracker.errors import Conflict, Invalid, NotFound
 from bugtracker.extensions import db
@@ -98,6 +98,14 @@ def _filtered(query: IssueQuery):
     if query.needs_review is not None:
         pending = Issue.prediction.has(TriagePrediction.needs_review)
         statement = statement.where(pending if query.needs_review else ~pending)
+    if query.overdue:
+        statement = statement.where(Issue.due_date < utcnow().date(), Issue.status != "closed")
+    if query.unscheduled:
+        statement = statement.where(Issue.due_date.is_(None))
+    if query.due_from:
+        statement = statement.where(Issue.due_date >= query.due_from)
+    if query.due_to:
+        statement = statement.where(Issue.due_date <= query.due_to)
     if query.q:
         statement = statement.where(
             or_(
@@ -120,8 +128,11 @@ def list_issues(query: IssueQuery):
     else:
         column = getattr(Issue, name)
     descending = query.sort.startswith("-")
+    ordering = column.desc() if descending else column.asc()
+    if name == "due_date":  # bugs without a due date always come last
+        ordering = nulls_last(ordering)
     statement = statement.order_by(
-        column.desc() if descending else column.asc(),
+        ordering,
         Issue.id.desc() if descending else Issue.id.asc(),  # stable pages
     )
     return db.paginate(statement, page=query.page, per_page=query.per_page, error_out=False)
@@ -141,6 +152,11 @@ def stats() -> dict:
         "needs_review": db.session.scalar(
             select(func.count()).where(TriagePrediction.needs_review)
         ),
+        "overdue": db.session.scalar(
+            select(func.count()).where(
+                Issue.due_date < utcnow().date(), Issue.status != "closed"
+            )
+        ),
     }
 
 
@@ -153,7 +169,7 @@ def csv_safe(value) -> str:
 def export_csv() -> str:
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["ID", "Title", "Category", "Severity", "Status", "Assigned To", "Date"])
+    writer.writerow(["ID", "Title", "Category", "Severity", "Status", "Assigned To", "Date", "Due Date"])
     for issue in db.session.scalars(select(Issue).order_by(Issue.id)).unique():
         writer.writerow(
             csv_safe(v)
@@ -165,6 +181,7 @@ def export_csv() -> str:
                 issue.status,
                 issue.assignee.username if issue.assignee else "Unassigned",
                 issue.created_at.strftime("%Y-%m-%d %H:%M"),
+                issue.due_date.isoformat() if issue.due_date else "",
             )
         )
     return output.getvalue()

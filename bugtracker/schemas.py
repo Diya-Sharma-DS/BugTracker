@@ -5,6 +5,7 @@ Text is stored as written, minus control characters; it is escaped on output
 """
 
 import re
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -47,6 +48,7 @@ Description = text(10, 10_000)
 Category = Literal[CATEGORIES]
 Severity = Literal[SEVERITIES]
 Status = Literal[STATUSES]
+DueDate = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))]
 Password = Annotated[str, StringConstraints(min_length=10, max_length=128)]
 
 
@@ -94,13 +96,15 @@ class IssueUpdate(Schema):
     severity: Severity | None = None
     status: Status | None = None
     assignee_id: int | None = Field(default=None, ge=1, le=2**31 - 1)
+    due_date: DueDate | None = None
 
     @model_validator(mode="after")
     def something_to_do(self):
         if not self.model_fields_set:
             raise ValueError("provide at least one field to change")
-        # Only the assignee may be explicitly cleared.
-        nulls = [f for f in self.model_fields_set - {"assignee_id"} if getattr(self, f) is None]
+        # Only the assignee and the due date may be explicitly cleared.
+        clearable = {"assignee_id", "due_date"}
+        nulls = [f for f in self.model_fields_set - clearable if getattr(self, f) is None]
         if nulls:
             raise ValueError(f"cannot be null: {', '.join(sorted(nulls))}")
         return self
@@ -143,6 +147,8 @@ class IssueQuery(Schema):
         "-status",
         "title",
         "-title",
+        "due_date",
+        "-due_date",
     ] = "-created_at"
     status: Status | None = None
     category: Category | None = None
@@ -151,4 +157,8 @@ class IssueQuery(Schema):
     reporter_id: int | None = Field(None, ge=1, le=2**31 - 1)
     unassigned: bool = False
     needs_review: bool | None = None
+    overdue: bool = False
+    unscheduled: bool = False
+    due_from: date | None = None
+    due_to: date | None = None
     q: Annotated[str, BeforeValidator(clean), StringConstraints(max_length=200)] | None = None

@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from bugtracker.errors import AppError, Forbidden, validation_details
 from bugtracker.extensions import limiter
 from bugtracker.ml.taxonomy import CATEGORIES, SEVERITIES, STATUSES
-from bugtracker.models import ROLES
+from bugtracker.models import ROLES, utcnow
 from bugtracker.schemas import (
     CommentIn,
     DuplicateReviewIn,
@@ -33,11 +33,12 @@ from bugtracker.schemas import (
 )
 from bugtracker.security import permissions
 from bugtracker.security.auth import user_for_claims
-from bugtracker.services import issues, triage, users
+from bugtracker.services import issues, schedule, triage, users
 from bugtracker.web import web
 
 STATUS_LABELS = {"open": "Open", "progress": "In Progress", "closed": "Closed"}
 BOARD_PAGE_SIZE = 100  # the board shows whole groups, so it asks for the largest page
+BOARD_VIEWS = ("table", "kanban", "calendar")
 
 auth_limit = limiter.shared_limit(
     lambda: current_app.config["AUTH_RATE_LIMIT"],
@@ -193,11 +194,44 @@ def _attach(issue, file):
     issues.add_attachment(g.user, issue, file.filename, file.read(), limit)
 
 
+def _calendar_context(args: dict) -> dict:
+    """What the calendar view needs: a month of days, the bugs due in it, and the unscheduled."""
+    today = utcnow().date()
+    month = schedule.parse_month(request.args.get("month"), today)
+    weeks = schedule.month_grid(month)
+    first, last = weeks[0][0], weeks[-1][-1]
+    by_severity = {"sort": "-severity"}
+    scheduled = issues.list_issues(
+        IssueQuery.model_validate(
+            args | by_severity | {"due_from": first.isoformat(), "due_to": last.isoformat()}
+        )
+    )
+    by_day: dict = {}
+    for bug in scheduled.items:
+        by_day.setdefault(bug.due_date, []).append(bug)
+    waiting = issues.list_issues(
+        IssueQuery.model_validate(args | by_severity | {"unscheduled": "true"})
+    )
+    earlier, later = schedule.neighbours(month)
+    return {
+        "today": today,
+        "month": month,
+        "weeks": weeks,
+        "by_day": by_day,
+        "prev_month": earlier,
+        "next_month": later,
+        "unscheduled": [bug for bug in waiting.items if bug.status != "closed"],
+    }
+
+
 @web.get("/bugs")
 @login_required()
 def all_bugs():
-    view = "kanban" if request.args.get("view") == "kanban" else "table"
-    args = {k: v for k, v in request.args.items() if v and k not in ("assigned", "view")}
+    view = request.args.get("view")
+    view = view if view in BOARD_VIEWS else "table"
+    args = {
+        k: v for k, v in request.args.items() if v and k not in ("assigned", "view", "month")
+    }
     # The filter form uses one "assigned" select for both cases.
     assigned = request.args.get("assigned", "")
     if assigned == "none":
@@ -213,7 +247,8 @@ def all_bugs():
     for bug in page.items:
         groups[bug.status].append(bug)
     link_args = {k: v for k, v in request.args.items() if k != "page" and v}
-    tab_args = {k: v for k, v in link_args.items() if k != "view"}
+    tab_args = {k: v for k, v in link_args.items() if k not in ("view", "month")}
+    extra = _calendar_context(args) if view == "calendar" else {}
     return render_template(
         "all_bug.html",
         title="Bugs",
@@ -226,6 +261,7 @@ def all_bugs():
         link_args=link_args,
         tab_args=tab_args,
         users=users.assignable_users(),
+        **extra,
     )
 
 
@@ -281,6 +317,36 @@ def move_bug(bug_id):
         return jsonify(ok=False, message=error.message), error.status
     label = STATUS_LABELS[bug.status]
     return jsonify(ok=True, status=bug.status, message=f"Bug #{bug.id} moved to {label}")
+
+
+@web.post("/bug/<int:bug_id>/due")
+@login_required("developer", "admin")
+def set_due_date(bug_id):
+    """The detail page's form. An empty date removes the due date."""
+    return _update(bug_id, {"due_date": request.form.get("due_date") or None}, "Due date updated")
+
+
+@web.post("/bug/<int:bug_id>/schedule")
+@login_required("developer", "admin")
+def schedule_bug(bug_id):
+    """Set or clear a due date from the board (the date cell, or dragging in the calendar).
+
+    Answers JSON like move_bug, because the page stays where it is.
+    """
+    try:
+        data = IssueUpdate(due_date=request.form.get("due_date") or None)
+        bug = issues.update_issue(g.user, issues.get_issue(bug_id), data)
+    except ValidationError:
+        return jsonify(ok=False, message="Choose a valid date"), 422
+    except AppError as error:
+        return jsonify(ok=False, message=error.message), error.status
+    if bug.due_date is None:
+        return jsonify(ok=True, due_date=None, message=f"Bug #{bug.id} no longer has a due date")
+    return jsonify(
+        ok=True,
+        due_date=bug.due_date.isoformat(),
+        message=f"Bug #{bug.id} is due {bug.due_date:%d %b %Y}",
+    )
 
 
 @web.post("/bug/<int:bug_id>/delete")

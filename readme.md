@@ -18,7 +18,7 @@ docker compose exec web flask --app bugtracker seed-demo
 ```
 
 `seed-demo` asks for a password (10+ characters) and creates `admin`, `dev` and
-`reporter`, plus five sample issues. Open <http://localhost:8000>.
+`reporter`, plus five sample issues. Open <http://localhost:8001>.
 
 To create just a real admin instead:
 
@@ -39,6 +39,8 @@ docker compose exec web flask --app bugtracker create-user yourname you@example.
 ## Boards and views
 
 **All bugs** is a board. The Table view groups bugs by status, with coloured status and severity cells and a severity bar under each group. Developers and admins can change a status straight from the cell. The Kanban view shows the same bugs as columns; developers and admins drag a card to another column. Both use the same transition rules as the detail page (a closed bug can only be reopened), and a move the rules forbid is put back with a message. Drag and drop needs a mouse; on a touch screen use the Table view's status cell.
+
+**Due dates and the Calendar.** Developers and admins set a due date from the Table view's Due cell, from the bug's detail page, or by dragging a bug in the Calendar. A bug that is past due and not closed is flagged **Overdue** in the Table, on its Kanban card and in the Calendar, and the dashboard and sidebar link to an Overdue list. The Calendar view shows a month at a time (Monday first), and keeps whatever filters you set. Bugs without a due date wait in a list beside it; drag one onto a day to schedule it, or drag a scheduled bug back onto the list to remove its date. Days are counted in UTC.
 
 The sidebar has shortcuts for *Reported by me*, and for developers *Assigned to me* and *Awaiting review*.
 

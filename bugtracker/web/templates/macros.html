@@ -21,8 +21,30 @@
 {%- elif name == 'search' %}<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>
 {%- elif name == 'chevron' %}<path d="M6 9l6 6 6-6"/>
 {%- elif name == 'logout' %}<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 8l-4 4 4 4M6 12h10"/>
+{%- elif name == 'calendar' %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+{%- elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
 {%- elif name == 'bug' %}<path d="M9 9a3 3 0 016 0M8 9h8v6a4 4 0 01-8 0V9zM4 12h4M16 12h4M5 6l3 2M19 6l-3 2M5 19l3-2M19 19l-3-2"/>
 {%- endif %}</svg>{% endmacro %}
+
+{# The due date: a small flag when a bug is overdue or due today. #}
+{% macro due_flag(bug) %}{% set state = bug.due_state %}{% if state == 'overdue' %}<span class="due-flag">Overdue</span>{% elif state == 'today' %}<span class="due-flag">Due today</span>{% endif %}{% endmacro %}
+
+{# The due-date cell of a bug row. Developers and admins get a date field; everyone else reads the date. #}
+{% macro due_cell(bug, editable=False) %}
+{% set state = bug.due_state %}{% set iso = bug.due_date.isoformat() if bug.due_date else '' %}
+<td class="cell-due due-{{ state or 'none' }}">
+    {% if editable %}<input type="date" class="due-input" value="{{ iso }}" data-previous="{{ iso }}" min="2000-01-01" max="2100-12-31" data-schedule-url="{{ url_for('web.schedule_bug', bug_id=bug.id) }}" aria-label="Due date of bug #{{ bug.id }}">
+    {% elif bug.due_date %}{{ bug.due_date.strftime('%d %b %Y') }}
+    {% else %}—{% endif %}
+    {{ due_flag(bug) }}
+</td>
+{% endmacro %}
+
+{# A small chip for a bug card. #}
+{% macro due_chip(bug) %}{% if bug.due_date %}<span class="chip due-chip due-{{ bug.due_state }}">{{ 'Overdue' if bug.due_state == 'overdue' else 'Due' }} {{ bug.due_date.strftime('%d %b') }}</span>{% endif %}{% endmacro %}
+
+{# A bug as a chip in the calendar. Developers and admins can drag it to another day. #}
+{% macro cal_chip(bug, staff) %}<a class="cal-bug sev-{{ bug.severity or 'unset' }} st-{{ bug.status }}{% if bug.is_overdue %} is-overdue{% endif %}" href="{{ url_for('web.bug_detail', bug_id=bug.id) }}" title="#{{ bug.id }} {{ bug.title }}"{% if staff %} draggable="true" data-schedule-url="{{ url_for('web.schedule_bug', bug_id=bug.id) }}" data-due="{{ bug.due_date.isoformat() if bug.due_date else '' }}"{% endif %}>{% if bug.is_overdue %}<span class="visually-hidden">Overdue: </span>{% endif %}{{ bug.title }}</a>{% endmacro %}
 
 {# One row of a bug list. `editable` turns the status cell into a menu (developers and admins). #}
 {% macro bug_row(bug, editable=False, transitions={}) %}
@@ -40,12 +62,13 @@
     {% endif %}
     <td class="cell-fill {{ 'pill-' ~ bug.severity if bug.severity else 'pill-unset' }}">{{ bug.severity|capitalize if bug.severity else 'Not set' }}</td>
     <td class="cell-category">{{ bug.category or '—' }}</td>
+    {{ due_cell(bug, editable) }}
     <td class="cell-date">{{ bug.created_at.strftime('%d %b %Y') }}</td>
 </tr>
 {% endmacro %}
 
 {% macro table_head() %}
-<thead><tr><th class="cell-title">Bug</th><th>Owner</th><th>Status</th><th>Severity</th><th>Category</th><th>Reported</th></tr></thead>
+<thead><tr><th class="cell-title">Bug</th><th>Owner</th><th>Status</th><th>Severity</th><th>Category</th><th>Due</th><th>Reported</th></tr></thead>
 {% endmacro %}
 
 {# A compact read-only list, used on the dashboard. #}

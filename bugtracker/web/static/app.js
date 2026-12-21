@@ -33,14 +33,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-// Ask the server to change a bug's status. Resolves to {ok, message}; never throws.
-async function moveBug(url, status) {
+// Send a form to an endpoint that answers JSON. Resolves to {ok, message, ...}; never throws.
+async function postJson(url, fields, deniedMessage) {
   let response;
   try {
     response = await fetch(url, {
       method: "POST",
       headers: { "X-CSRFToken": csrfToken(), Accept: "application/json" },
-      body: new URLSearchParams({ status }),
+      body: new URLSearchParams(fields),
       credentials: "same-origin",
     });
   } catch {
@@ -51,12 +51,18 @@ async function moveBug(url, status) {
       ok: false,
       message:
         response.status === 403
-          ? "Your role does not allow changing a bug's status."
+          ? deniedMessage
           : "Your session may have expired. Reload the page and try again.",
     };
   }
   return response.json();
 }
+
+// Change a bug's status, or set (or, with an empty date, clear) its due date.
+const moveBug = (url, status) =>
+  postJson(url, { status }, "Your role does not allow changing a bug's status.");
+const scheduleBug = (url, date) =>
+  postJson(url, { due_date: date }, "Your role does not allow changing a due date.");
 
 document.addEventListener("submit", (event) => {
   const message = event.target.dataset.confirm;
@@ -83,6 +89,22 @@ document.addEventListener("change", async (event) => {
   const form = target.closest("form[data-autosubmit]");
   if (form && target.matches("select")) {
     form.requestSubmit();
+    return;
+  }
+
+  // The due date cell in the table view.
+  if (target.matches("input[data-schedule-url]")) {
+    if (target.value === target.dataset.previous) return;
+    target.disabled = true;
+    const result = await scheduleBug(target.dataset.scheduleUrl, target.value);
+    if (result.ok) {
+      toastAfterReload(result.message);
+      window.location.reload();
+    } else {
+      target.value = target.dataset.previous;
+      target.disabled = false;
+      toast(result.message, "error");
+    }
     return;
   }
 
@@ -171,3 +193,55 @@ document.addEventListener("drop", async (event) => {
 });
 
 document.addEventListener("dragend", clearDragState);
+
+// ---------- Calendar: drag a bug to another day ----------
+let draggedBug = null;
+
+function clearDayTargets() {
+  document.querySelectorAll("[data-drop-date].drop-target").forEach((el) => el.classList.remove("drop-target"));
+}
+
+document.addEventListener("dragstart", (event) => {
+  const chip = event.target.closest?.('.cal-bug[draggable="true"]');
+  if (!chip) return;
+  draggedBug = chip;
+  chip.classList.add("dragging");
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", chip.dataset.scheduleUrl); // Firefox needs data to start a drag
+});
+
+document.addEventListener("dragover", (event) => {
+  if (!draggedBug) return;
+  const day = event.target.closest?.("[data-drop-date]");
+  clearDayTargets();
+  if (!day) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  day.classList.add("drop-target");
+});
+
+document.addEventListener("drop", async (event) => {
+  if (!draggedBug) return;
+  const day = event.target.closest?.("[data-drop-date]");
+  const chip = draggedBug;
+  chip.classList.remove("dragging");
+  draggedBug = null;
+  clearDayTargets();
+  if (!day) return;
+  event.preventDefault();
+  const date = day.dataset.dropDate; // an empty date is the "No due date" list
+  if (date === chip.dataset.due) return;
+  const result = await scheduleBug(chip.dataset.scheduleUrl, date);
+  if (result.ok) {
+    toastAfterReload(result.message);
+    window.location.reload();
+  } else {
+    toast(result.message, "error");
+  }
+});
+
+document.addEventListener("dragend", () => {
+  draggedBug?.classList.remove("dragging");
+  draggedBug = null;
+  clearDayTargets();
+});

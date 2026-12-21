@@ -90,7 +90,7 @@ def test_csrf_is_enforced_on_forms_but_not_the_token_api(app, client, accounts, 
 def test_health_and_metrics(app, client, monkeypatch):
     assert client.get("/health/live").json == {"status": "ok"}
     ready = client.get("/health/ready").json
-    assert ready["database"] == {"status": "ok", "revision": "0001"}
+    assert ready["database"] == {"status": "ok", "revision": "0002"}
     assert ready["triage"]["status"] == "ok"
     assert "http_requests_total" in client.get("/metrics").text
     monkeypatch.setitem(app.config, "METRICS_TOKEN", "scrape-token")

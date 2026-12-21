@@ -119,7 +119,7 @@ body.auth-page { display: grid; place-items: start center; padding: 56px 16px; }
 /* ---------- Forms and buttons ---------- */
 .form-group { margin-bottom: 14px; }
 label { display: block; margin-bottom: 5px; font-weight: 600; }
-input[type="text"], input[type="password"], input[type="email"], input[type="search"], input[type="file"], select, textarea {
+input[type="text"], input[type="password"], input[type="email"], input[type="search"], input[type="date"], input[type="file"], select, textarea {
     width: 100%; padding: 8px 10px; font: inherit; color: var(--ink);
     background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px;
 }
@@ -178,7 +178,7 @@ button:hover, a.button:hover { background: var(--brand-dark); color: #fff; }
 .group.collapsed .group-body { display: none; }
 
 .table-scroll { overflow-x: auto; }
-.board-table { width: 100%; min-width: 860px; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.board-table { width: 100%; min-width: 1040px; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .group .board-table { border-left: 6px solid var(--accent); }
 .board-table th { text-align: left; font-weight: 600; font-size: 13px; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .board-table td { padding: 0 12px; height: 40px; border-bottom: 1px solid var(--line); }
@@ -189,7 +189,8 @@ button:hover, a.button:hover { background: var(--brand-dark); color: #fff; }
 .board-table th:nth-child(2) { width: 160px; }
 .board-table th:nth-child(3), .board-table th:nth-child(4) { width: 132px; }
 .board-table th:nth-child(5) { width: 124px; }
-.board-table th:nth-child(6) { width: 118px; }
+.board-table th:nth-child(6) { width: 200px; }
+.board-table th:nth-child(7) { width: 118px; }
 .cell-title a { color: var(--ink); text-decoration: none; font-weight: 500; }
 .cell-title a:hover { color: var(--brand-dark); text-decoration: underline; }
 .bug-id { color: var(--muted); font-size: 12px; font-weight: 500; margin-left: 8px; }
@@ -298,4 +299,56 @@ a.stat-card:hover { border-color: var(--line-strong); border-top-color: var(--br
 
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
+}
+
+/* ---------- Due dates and the calendar view ---------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.cell-due { white-space: nowrap; color: var(--muted); }
+.cell-due.due-overdue { color: #b3203a; font-weight: 600; }
+.cell-due.due-today { color: var(--ink); font-weight: 600; }
+.due-input { width: 142px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.due-input:hover { border-color: var(--line-strong); background: var(--surface); }
+.due-input:disabled { cursor: progress; opacity: 0.6; }
+.due-flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; background: #fdecef; color: #b3203a; }
+.due-today .due-flag { background: #fff1d6; color: #8a5200; }
+.due-chip.due-overdue { background: #fdecef; color: #b3203a; font-weight: 600; }
+.due-chip.due-today { background: #fff1d6; color: #8a5200; font-weight: 600; }
+.stat-overdue { border-top-color: #c4263f; }
+
+.cal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; align-items: start; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.cal-title { font-size: 20px; font-weight: 650; margin: 0; }
+.cal-nav { display: flex; gap: 6px; }
+.cal-scroll { overflow-x: auto; }
+.cal { min-width: 700px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-row + .cal-row { border-top: 1px solid var(--line); }
+.cal-dow { padding: 8px 10px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+.cal-day { min-height: 112px; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; border-left: 1px solid var(--line); }
+.cal-day:first-child { border-left: 0; }
+.cal-day.weekend { background: #fafbfd; }
+.cal-day.other { background: #f2f4f9; color: var(--muted); }
+.cal-num { align-self: flex-start; min-width: 24px; height: 24px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.cal-day.is-today .cal-num { background: var(--brand); color: #fff; }
+.cal-day.drop-target, .cal-unscheduled.drop-target { outline: 2px solid var(--brand); outline-offset: -2px; background: var(--brand-soft); }
+
+.cal-bug { display: block; padding: 3px 6px 3px 8px; border-radius: 4px; border-left: 4px solid var(--line-strong); background: #eef1fa; color: var(--ink); font-size: 12px; line-height: 1.4; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-bug:hover { background: #e1e7f8; color: var(--ink); }
+.cal-bug[draggable="true"] { cursor: grab; }
+.cal-bug.dragging { opacity: 0.4; }
+.cal-bug.sev-low { border-left-color: var(--sev-low); }
+.cal-bug.sev-medium { border-left-color: var(--sev-medium); }
+.cal-bug.sev-high { border-left-color: var(--sev-high); }
+.cal-bug.sev-critical { border-left-color: var(--sev-critical); }
+.cal-bug.is-overdue { background: #fdecef; color: #8f1230; }
+.cal-bug.st-closed { text-decoration: line-through; opacity: 0.65; }
+.cal-more summary { font-size: 12px; color: var(--muted); cursor: pointer; padding: 2px 4px; }
+.cal-more .cal-bug { margin-top: 4px; }
+
+.cal-unscheduled { display: grid; gap: 6px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.cal-unscheduled h2 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.cal-unscheduled .empty { padding: 4px 0; }
+
+@media (max-width: 1000px) {
+    .cal-layout { grid-template-columns: 1fr; }
 }
